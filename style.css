@@ -1,0 +1,123 @@
+/* Same spirit as the portfolio (Basteleur headings, soft paper tones), not a copy. */
+@font-face {
+  font-family: "Basteleur";
+  src: url("fonts/basteleur-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --ink: #3B3A36;
+  --ink-soft: #6B6960;
+  --paper: #FBF8F1;
+  --line: #E4DED0;
+  --accent: #C8A95B;
+  --font-heading: "Basteleur", Georgia, serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.5;
+}
+
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 20px 80px;
+}
+
+h1 {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 6vw, 3rem);
+  margin: 0 0 8px;
+}
+
+.intro p { margin: 0 0 32px; color: var(--ink-soft); }
+
+.scene-form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+button {
+  margin-top: 12px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.5; cursor: default; }
+
+.message { min-height: 1.5em; margin: 20px 0 0; color: #8A3B2E; }
+
+.moods { color: var(--ink-soft); margin: 8px 0 16px; }
+
+.palette {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.color {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.swatch {
+  border-radius: 8px;
+  min-height: 88px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.color h3 { margin: 0; font-size: 1.05rem; }
+
+.hex {
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.role {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+.meaning { margin: 6px 0 0; }
+
+.source { margin: 2px 0 0; font-size: 0.85rem; color: var(--ink-soft); }
+
+.no-source { font-style: italic; }

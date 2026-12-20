@@ -1,0 +1,413 @@
+english,hebrew,type,moods
+sad,עצוב / עצובה,feeling,grief
+"grief, mourning",אבל,feeling,grief
+crying,בוכה / בכי,feeling,grief
+lonely,בודד / בודדה,feeling,loneliness
+alone,לבד,feeling,loneliness
+"missing, miss",מתגעגע / מתגעגעת / געגוע,feeling,longing
+longing,כמיהה,feeling,longing
+"memory, memories",זיכרון / זיכרונות / זכרון / זכרונות,feeling,nostalgia
+childhood,ילדות,feeling,nostalgia; innocence
+"afraid, scared",מפחד / מפחדת / פחד,feeling,fear
+"terror, horror",אימה,feeling,fear
+"anxious, nervous",לחוץ / לחוצה / חרדה,feeling,tension
+tense,מתוח / מתוחה,feeling,tension
+angry,כועס / כועסת / כעס,feeling,anger
+rage,זעם,feeling,anger
+"guilty, guilt",אשם / אשמה,feeling,guilt
+shame,בושה,feeling,guilt
+"rotting, decay",ריקבון / נרקב,feeling,decay
+dying,גוסס / גוססת,feeling,decay; grief
+"danger, dangerous",סכנה / מסוכן / מסוכנת,feeling,danger
+evil,רשע / רוע,feeling,danger; fear
+"hope, hopeful",תקווה,feeling,hope
+happy,שמח / שמחה,feeling,joy
+joy,אושר,feeling,joy
+love,אהבה,feeling,love
+in love,מאוהב / מאוהבת,feeling,love
+innocent,תמים / תמימה,feeling,innocence
+"calm, quiet",רגוע / רגועה / שקט,feeling,calm
+peaceful,שליו / שלווה,feeling,calm
+mysterious,מסתורי / מסתורית,feeling,mystery
+secret,סוד,feeling,mystery
+"powerful, strong",חזק / חזקה / עוצמה,feeling,power
+proud,גאה,feeling,power
+"magic, magical",קסם / קסום,feeling,wonder
+amazed,נדהם / נדהמת,feeling,wonder
+empty,ריק / ריקה,feeling,emptiness
+numb,חסר תחושה / קהות,feeling,emptiness
+"cozy, warm",נעים / חמים,feeling,comfort
+safe,בטוח / בטוחה,feeling,comfort
+kitchen,מטבח,place,comfort; nostalgia
+"home, house",בית,place,comfort; calm
+bedroom,חדר שינה,place,love; calm; comfort; desire
+hospital,בית חולים,place,fear; grief; hope
+"church, synagogue, temple",כנסייה / בית כנסת / מקדש,place,wonder; power; guilt
+"cemetery, grave",בית קברות / קבר,place,grief; calm; mystery
+forest,יער,place,mystery; calm; fear
+garden,גן / גינה,place,calm; love; joy
+"sea, ocean",ים / אוקיינוס,place,longing; calm; wonder
+beach,חוף,place,loneliness; longing
+desert,מדבר,place,emptiness; loneliness; danger; wonder
+city,עיר,place,tension; joy; power
+street,רחוב,place,calm
+road,כביש / דרך,place,longing; loneliness
+"train station, station",תחנה / תחנת רכבת,place,longing; hope; joy
+school,בית ספר,place,innocence; nostalgia; tension; loneliness
+office,משרד,place,calm; emptiness
+prison,כלא,place,guilt; fear; emptiness
+"castle, palace",טירה / ארמון,place,power; wonder
+ruins,חורבות / הריסות,place,decay; nostalgia
+basement,מרתף,place,fear; danger; guilt
+attic,עליית גג,place,nostalgia; fear
+"field, meadow",שדה,place,calm; hope; wonder
+mountain,הר,place,power; wonder; loneliness; calm
+river,נהר,place,calm; wonder
+lake,אגם,place,calm; nostalgia; wonder
+village,כפר,place,calm; innocence
+"bar, club",בר / מועדון,place,desire; love
+sky,שמיים,place,hope; wonder
+bridge,גשר,place,longing; tension; danger; calm; wonder
+window,חלון,place,longing; loneliness
+"dawn, sunrise",שחר / זריחה,time,nostalgia; calm; hope
+morning,בוקר,time,calm; comfort
+"noon, midday",צהריים,time,joy; power
+"sunset, dusk",שקיעה / דמדומים,time,longing; calm; love; nostalgia
+evening,ערב,time,danger; calm; longing; comfort
+night,לילה,time,mystery; loneliness; desire; fear; wonder
+midnight,חצות,time,fear; tension
+rain,גשם,weather,longing; grief; comfort
+"storm, thunder",סערה / רעם,weather,anger; fear
+snow,שלג,weather,calm; innocence; loneliness
+"fog, mist",ערפל / ערפילי,weather,mystery; fear
+wind,רוח,weather,tension
+"sunny, sun",שמש / שמשי,weather,joy; hope
+"cloudy, grey day",מעונן / אפור,weather,emptiness; grief
+"hot, heat",חם / חום,weather,tension; anger; desire; joy
+cold,קר / קור,weather,calm
+winter,חורף,season,loneliness; grief; comfort
+spring,אביב,season,love; desire
+summer,קיץ,season,joy; desire
+"autumn, fall",סתיו,season,nostalgia; decay; longing
+wedding,חתונה,event,love; joy; hope
+funeral,הלוויה,event,grief; guilt; nostalgia
+"birth, newborn",לידה / תינוק,event,hope; innocence; joy; fear; wonder
+birthday,יום הולדת,event,joy; nostalgia; loneliness
+"war, battle",מלחמה / קרב,event,danger; fear; grief
+"goodbye, farewell",פרידה,event,longing; grief; hope
+"reunion, coming home",מפגש / חזרה הביתה,event,joy; love; comfort; tension; nostalgia
+"party, celebration",מסיבה / חגיגה,event,joy; desire; loneliness
+"fight, argument",ריב / ויכוח / מריבה,event,anger; tension
+"death, dead",מוות / מת / מתה,event,grief; decay
+"breakup, divorce",פרידה מבן זוג / גירושין,event,grief; loneliness; anger
+kiss,נשיקה,event,love; desire
+"mother, mom",אמא,person,comfort; nostalgia; guilt
+"father, dad",אבא / אב,person,power; tension; longing
+"child, children, kid",ילד / ילדה / ילדים,person,innocence; wonder
+"old, old man, old woman",זקן / זקנה / ישן,person,nostalgia; loneliness; decay
+"couple, lovers",זוג / מאהבים / בן זוג / בת זוג,person,love; desire; tension
+soldier,חייל / חיילת,person,danger; power; tension
+stranger,זר / זרה,person,mystery; tension
+ghost,רוח רפאים,person,fear; mystery; grief
+"monster, villain",מפלצת / נבל,person,danger; fear; power
+family,משפחה,person,comfort; tension
+"friend, friends",חבר / חברה / חברים,person,joy; comfort
+heartbroken,שבור לב / שבורת לב,feeling,grief
+depressed,מדוכא / מדוכאת,feeling,grief
+depression,דיכאון,feeling,grief
+melancholy,מלנכוליה,feeling,grief
+loss,אובדן,feeling,grief
+tears,דמעות,feeling,grief
+despair,ייאוש,feeling,grief
+isolated,מבודד / מבודדת,feeling,loneliness
+abandoned,נטוש / נטושה,feeling,loneliness
+rejected,דחוי / דחויה,feeling,loneliness
+solitude,בדד,feeling,loneliness
+lone wolf,זאב בודד,feeling,loneliness
+yearning,ערגה,feeling,longing
+nostalgic,נוסטלגי / נוסטלגית,feeling,nostalgia
+nostalgia,נוסטלגיה,feeling,nostalgia
+the past,עבר,feeling,nostalgia
+dread,חשש,feeling,fear
+foreboding,מבשר רעות,feeling,fear
+trepidation,רתיעה,feeling,fear
+apprehension,דריכות חרדתית,feeling,fear
+doom,אבדון,feeling,fear
+panic,פאניקה / בהלה,feeling,fear
+hysteria,היסטריה,feeling,fear
+frantic,מבוהל / מבוהלת,feeling,fear
+alarm,,feeling,fear
+creepy,מצמרר / מצמררת,feeling,fear
+uncanny,מוזר / מטריד,feeling,fear
+eerie,על-טבעי,feeling,fear
+macabre,מקאברי,feeling,fear
+sinister,מרושע / מרושעת,feeling,fear
+haunting,רדוף,feeling,fear
+worried,מודאג / מודאגת,feeling,fear
+uneasy,חסר שקט / חסרת שקט,feeling,fear
+jittery,,feeling,fear
+paranoid,פרנואידי / פרנואידית,feeling,fear
+stress,לחץ / סטרס,feeling,tension
+pressure,,feeling,tension
+overwhelmed,מוצף / מוצפת,feeling,tension
+burnout,שחיקה,feeling,tension
+strained,שברירי,feeling,tension
+suspense,מתח,feeling,tension
+anticipation,,feeling,tension
+cliffhanger,,feeling,tension
+ominous,מאיים,feeling,tension
+claustrophobic,קלסטרופובי,feeling,tension
+restless,חסר מנוחה / חסרת מנוחה,feeling,tension
+edgy,על הקצה,feeling,tension
+agitated,נסער / נסערת,feeling,tension
+antsy,חסר סבלנות,feeling,tension
+unsettled,,feeling,tension
+furious,זועם / זועמת,feeling,anger
+wrathful,,feeling,anger
+livid,רותח / רותחת,feeling,anger
+enraged,,feeling,anger
+seething,רוחש זעם,feeling,anger
+hate,שנאה / שונא / שונאת,feeling,anger
+hostility,עוינות,feeling,anger
+loathing,סלידה עמוקה,feeling,anger
+spite,זדון / נקמנות,feeling,anger
+malice,רוע לב,feeling,anger
+annoyed,עצבני / עצבנית,feeling,anger
+irritated,מרוגז / מרוגזת,feeling,anger
+frustrated,מתוסכל / מתוסכלת,feeling,anger
+exasperated,,feeling,anger
+resentful,נוטר טינה,feeling,anger
+regret,חרטה / מתחרט / מתחרטת,feeling,guilt
+remorse,,feeling,guilt
+transgression,חריגה,feeling,guilt
+taboo,טאבו,feeling,guilt
+corruption,השחתה / שחיתות,feeling,guilt
+damnation,ארור / גינוי,feeling,guilt
+sin,חטא,feeling,guilt
+ashamed,מתבייש / מתביישת,feeling,guilt
+humiliated,מושפל / מושפלת,feeling,guilt
+mortified,נבוך / נבוכה,feeling,guilt
+disgraced,מבויש / מוכתם,feeling,guilt
+exposed,,feeling,guilt
+sorrow,צער,feeling,grief
+nostalgic grief,געגוע כואב,feeling,longing
+sick,חולה,feeling,decay
+frail,תשוש,feeling,decay
+ailing,סובל / חולני,feeling,decay
+feverish,קדחתני,feeling,decay
+sickness,מחלה,feeling,decay
+malady,תחלואה,feeling,decay
+plague,מגפה,feeling,decay
+rot,,feeling,decay
+contagion,הדבקה,feeling,decay
+affliction,ייסור,feeling,decay
+withered,נבול / קמל,feeling,decay
+faded,דהוי / דהויה,feeling,decay
+parched,חרוך,feeling,decay
+shrunken,מצומק,feeling,decay
+remnants,שרידים,feeling,decay
+debris,שברים,feeling,decay
+derelict,מוזנח,feeling,decay
+wasteland,שממה,feeling,decay
+aftermath,,feeling,decay
+depleted,מרוקן,feeling,emptiness
+threat,איום,feeling,danger
+menace,,feeling,danger
+peril,,feeling,danger
+warning,אזהרה,feeling,danger
+predatory,טורף / מארב,feeling,danger
+poison,רעל,feeling,danger
+venom,ארס,feeling,danger
+toxin,רעלן,feeling,danger
+corrosive,צורב,feeling,danger
+tainted,מורעל / מזוהם,feeling,danger
+deadly,קטלני / קטלנית,feeling,danger
+lethal,ממית,feeling,danger
+fatal,גורלי,feeling,danger
+mortal,סופני,feeling,danger
+doomed,נידון,feeling,danger
+optimistic,אופטימי / אופטימית,feeling,hope
+buoyant,מרומם / קליל,feeling,hope
+upbeat,חיובי / מעודד,feeling,hope
+sanguine,,feeling,hope
+new beginning,התחלה חדשה,feeling,hope
+renewal,התחדשות,feeling,hope
+rebirth,לידה מחדש,feeling,hope
+fresh start,דף חדש,feeling,hope
+threshold,,feeling,hope
+faith,אמונה,feeling,hope
+devotion,מסירות,feeling,hope
+trust,אמון,feeling,hope
+grace,חסד,feeling,hope
+steadfastness,איתנות,feeling,hope
+cheerful,עליז / עליזה,feeling,joy
+merry,חגיגי,feeling,joy
+playful,שובב / שובבה,feeling,joy
+bright,מואר,feeling,joy
+laughing,צוחק / צוחקת / צחוק,feeling,joy
+giggling,מצחקק / מצחקקת,feeling,joy
+mirthful,,feeling,joy
+amused,משועשע / משועשעת,feeling,joy
+excited,נרגש / נרגשת,feeling,joy
+thrilled,נלהב / נלהבת,feeling,joy
+ecstatic,באקסטזה,feeling,joy
+euphoric,אופורי,feeling,joy
+celebrating,חוגג / חוגגת,feeling,joy
+eager,משתוקק / דרוך,feeling,desire
+romantic,רומנטי / רומנטית / רומנטיקה,feeling,love
+passionate,תשוקתי / תשוקתית,feeling,desire
+amorous,מלא תשוקה,feeling,love
+tender,עדין,feeling,love
+affection,,feeling,love
+fondness,,feeling,love
+warmth,חמימות,feeling,comfort
+attachment,קשר רגשי,feeling,love
+care,אכפתיות,feeling,love
+beloved,אהובה,feeling,love
+cherished,נצור / מוערך,feeling,love
+dear,,feeling,love
+darling,,feeling,love
+devoted,מסורה,feeling,love
+caress,ליטוף,feeling,love
+intimacy,אינטימיות,feeling,love
+embrace,חיבוק,feeling,love
+closeness,קרבה,feeling,love
+pure,טהור / טהורה,feeling,innocence
+unblemished,ללא רבב,feeling,innocence
+spotless,צח,feeling,innocence
+untouched,לא נגוע,feeling,innocence
+guileless,,feeling,innocence
+naive,נאיבי / נאיבית,feeling,innocence
+ingenuous,גלוי לב / תם,feeling,innocence
+wide-eyed,פעור עיניים,feeling,innocence
+unsuspecting,חסר חשד,feeling,innocence
+childlike,ילדותי,feeling,innocence
+relaxed,נינוח / נינוחה,feeling,calm
+at ease,משוחרר,feeling,calm
+unhurried,לא ממהר,feeling,calm
+soothed,מרגוע / מפויס,feeling,calm
+tranquil,,feeling,calm
+silence,דממה,feeling,calm
+stillness,דומייה,feeling,calm
+quietude,,feeling,calm
+hush,הס,feeling,calm
+muteness,שתיקה,feeling,calm
+serene,,feeling,calm
+placid,,feeling,calm
+composed,מאופק,feeling,calm
+harmonious,הרמוני,feeling,calm
+meditative,מדיטטיבי,feeling,calm
+unknown,נעלם / לא ידוע,feeling,mystery
+uncharted,לא ממופה,feeling,mystery
+enigmatic,אניגמטי / חידתי,feeling,mystery
+obscure,מעורפל / עלום,feeling,mystery
+unfathomable,בלתי חדיר,feeling,mystery
+hidden,נסתר / נסתרת,feeling,mystery
+concealed,מוסתר / חבוי,feeling,mystery
+secretive,סודי / כמוס,feeling,mystery
+veiled,,feeling,mystery
+clandestine,חשאי,feeling,mystery
+strange,משונה,feeling,mystery
+peculiar,ייחודי,feeling,mystery
+bizarre,ביזארי,feeling,mystery
+esoteric,אזוטרי,feeling,mystery
+majestic,מלכותי / מלכותית,feeling,power
+regal,אציל,feeling,power
+sovereign,ריבוני,feeling,power
+imperial,קיסרי,feeling,power
+commanding,מרשים,feeling,power
+brave,אמיץ / אמיצה / אומץ,feeling,power
+valiant,נועז,feeling,power
+fearless,חסר פחד,feeling,power
+defiant,מתריס / מתריסה,feeling,power
+dauntless,בלתי נכנע,feeling,power
+control,שליטה,feeling,power
+dominion,מרות / שלטון,feeling,power
+authority,סמכות,feeling,power
+restraint,איפוק / ריסון,feeling,power
+hegemony,הגמוניה,feeling,power
+awe,יראה,feeling,wonder
+reverence,יראת כבוד,feeling,wonder
+transcendence,התעלות,feeling,wonder
+sublime,נשגב,feeling,wonder
+awestruck,מהמם / פעור פה,feeling,wonder
+amazing,מדהים / מדהימה,feeling,wonder
+astonishing,מפליא,feeling,wonder
+marvelous,מופלא,feeling,wonder
+breathtaking,עוצר נשימה,feeling,wonder
+dazzling,מסנוור,feeling,wonder
+dreamy,חלומי / חלומית,feeling,wonder
+ethereal,אתרי / שמימי,feeling,wonder
+surreal,סוריאליסטי,feeling,wonder
+luminous,,feeling,wonder
+reverie,,feeling,wonder
+hopeless,חסר תקווה / חסרת תקווה,feeling,emptiness
+desolate,שומם / נואש,feeling,emptiness
+forsaken,,feeling,emptiness
+bleak,קודר / חסר מוצא,feeling,emptiness
+forlorn,,feeling,emptiness
+meaningless,חסר משמעות,feeling,emptiness
+hollow,חלול,feeling,emptiness
+futile,חסר תועלת,feeling,emptiness
+nihilistic,ניהיליסטי,feeling,emptiness
+pointless,תלוש,feeling,emptiness
+void,ריקנות,feeling,emptiness
+abyss,תהום,feeling,emptiness
+vacant,,feeling,emptiness
+nothingness,אפסות,feeling,emptiness
+starkness,צחיחות,feeling,emptiness
+comfort,נחמה,feeling,comfort
+comforting,מנחם / מנחמת,feeling,comfort
+solace,מזור,feeling,comfort
+relief,הקלה,feeling,comfort
+console,התנחמות,feeling,comfort
+reassurance,הרגעה,feeling,comfort
+soothing,מרגיע / מרגיעה,feeling,comfort
+sheltering,מגונן / עוטף,feeling,comfort
+balmy,,feeling,comfort
+reassuring,,feeling,comfort
+homey,ביתי / ביתית,feeling,comfort
+hearth,,feeling,comfort
+haven,,feeling,comfort
+domestic,יומיומי,feeling,comfort
+nestled,,feeling,comfort
+desire,תשוקה,feeling,desire
+lust,תאווה,feeling,desire
+attraction,משיכה,feeling,desire
+passion,להט,feeling,desire
+craving,,feeling,desire
+coveting,חמדה,feeling,desire
+appetite,חשק,feeling,desire
+carnal,בשרי / יצרי,feeling,desire
+voracious,רעבתני,feeling,desire
+sensual,חושי,feeling,desire
+allure,קסם מושך,feeling,desire
+magnetism,מגנטיות,feeling,desire
+fascination,ריתוק,feeling,desire
+chemistry,,feeling,desire
+ardor,,feeling,desire
+fervor,,feeling,desire
+zeal,קנאות / התמסרות,feeling,desire
+homesick,געגועים הביתה,feeling,longing
+pining,נכסף / נכספת,feeling,longing
+wistful,עורג / עורגת,feeling,longing
+heartache,כאב לב,feeling,longing
+unrequited love,אהבה נכזבת,feeling,longing
+daydreaming,חולם בהקיץ / חולמת בהקיץ,feeling,longing
+bittersweet,מר-מתוק,feeling,nostalgia
+reminiscing,נזכר / נזכרת,feeling,nostalgia
+the old days,ימים עברו,feeling,nostalgia
+vintage,וינטג',feeling,nostalgia
+retro,רטרו,feeling,nostalgia
+old photos,תמונות ישנות,feeling,nostalgia
+hometown,עיר הולדת,feeling,nostalgia
+sentimental,סנטימנטלי / סנטימנטלית,feeling,nostalgia
+once upon a time,היה היה,feeling,nostalgia
+solitary,גלמוד / גלמודה,feeling,loneliness
+outcast,מנודה,feeling,loneliness
+estranged,מנוכר / מנוכרת,feeling,loneliness
+alienation,ניכור,feeling,loneliness
+friendless,בלי חברים,feeling,loneliness
+left behind,נשאר מאחור / נשארה מאחור,feeling,loneliness
+unwanted,לא רצוי / לא רצויה,feeling,loneliness
+exile,גלות,feeling,loneliness

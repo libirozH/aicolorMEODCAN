@@ -1,0 +1,88 @@
+color_name,hex_code,color_family,symbolic_meanings,moods,common_or_rare,source_link,core_moods,tone
+Carmine,#960018,red,sacrifice; imperial power; luxury; bloodline,regal; intense; solemn,common,https://en.wikipedia.org/wiki/Carmine_(color),grief; love; power,bold
+Vermilion,#E34234,red,vitality; warning; passion; alchemy,fiery; urgent; theatrical,common,https://www.webexhibits.org/pigments/indiv/overview/vermilion.html,danger; joy; love,bold
+Oxblood,#4A0404,red,old money; violence; secret guilt; heritage,brooding; heavy; oppressive,rare,https://en.wikipedia.org/wiki/Oxblood,guilt; danger; power,bold
+Crimson,#DC143C,red,desire; wrath; martyrdom; defiance,passionate; volatile; bold,common,https://libretanegra.com/wp-content/uploads/2018/03/libro-color-3.pdf,grief; anger; love; desire,bold
+Scarlet,#FF2400,red,sin; seduction; courage; heresy,provocative; energized; alarming,common,https://en.wikipedia.org/wiki/Scarlet_(color),guilt; danger; love; desire,bold
+Venous Blood Red,#660000,red,internal trauma; suffocation; gothic dread,claustrophobic; sinister; macabre,rare,https://libretanegra.com/wp-content/uploads/2018/03/libro-color-3.pdf,fear; tension; decay,bold
+Burnt Orange,#CC5500,orange,nostalgia; autumn decay; domestic warmth; warning,bittersweet; cozy; rustic,common,https://en.wikipedia.org/wiki/Shades_of_orange#Burnt_orange,nostalgia; decay; comfort,bold
+Persimmon,#EC5800,orange,exuberance; harvest; fleeting youth,bright; inviting; eccentric,rare,https://en.wikipedia.org/wiki/Persimmon_(color),longing; joy; innocence,bold
+Terracotta,#E2725B,orange,earthiness; antiquity; manual labor; endurance,grounded; dry; nostalgic,common,https://en.wikipedia.org/wiki/Terracotta,nostalgia; calm; comfort,bold
+Apricot,#FBCEB1,orange,naivety; vulnerability; fading innocence; tenderness,gentle; dreamy; fragile,common,https://libretanegra.com/wp-content/uploads/2018/03/libro-color-3.pdf,longing; love; innocence,bold
+Gamboge,#E49B0F,orange,toxicity; exotic trade; caution; theatricality,uneasy; acidic; opulent,rare,https://talking-about-books.com/2024/08/10/the-secret-lives-of-colour-kassia-st-clair/,tension; danger; wonder,bold
+Saffron,#F4C430,orange,wealth; devotion; sensory indulgence; enlightenment,vibrant; warm; spiritual,rare,https://en.wikipedia.org/wiki/Saffron_(color),joy; power; wonder,bold
+Chrome Yellow,#FFA700,yellow,obsession; industrial modernity; mania; sunlight,frantic; radiant; unstable,common,https://cypresstextiles.net/2025/04/30/book-report-no-2-the-secret-lives-of-color-by-kassia-st-clair/,tension; danger; joy,bold
+Acid Yellow,#E6FF00,yellow,paranoia; contamination; warning; artificiality,jarring; anxious; manic,rare,https://libretanegra.com/wp-content/uploads/2018/03/libro-color-3.pdf,fear; tension; danger,bold
+Naples Yellow,#FADA5E,yellow,pastoral calm; classical decay; muted sunlight,hazy; nostalgic; weary,rare,https://www.webexhibits.org/pigments/indiv/overview/naplesyellow.html,nostalgia; decay; calm,bold
+Ochre,#CC7722,yellow,antiquity; dust; survival; rural realism,earthy; stoic; weathered,common,https://www.webexhibits.org/pigments/,nostalgia; emptiness; comfort,bold
+Mustard Yellow,#FFDB58,yellow,irony; alienation; retro banality; cynicism,dry; awkward; stale,common,https://libretanegra.com/wp-content/uploads/2018/03/libro-color-3.pdf,loneliness; nostalgia; emptiness,bold
+Jaundiced Yellow,#D4C56A,yellow,sickness; moral rot; institutional neglect; dread,queasy; suffocating; bleak,rare,https://libretanegra.com/wp-content/uploads/2018/03/libro-color-3.pdf,fear; guilt; decay,bold
+Sickly Chartreuse,#B5C327,green,illness; uncanny threat; envy; decay,nauseating; eerie; tense,rare,https://libretanegra.com/wp-content/uploads/2018/03/libro-color-3.pdf,fear; decay; danger,bold
+Verdigris,#43B3AE,green,patina; corruption; alchemy; fading grandeur,ghostly; oxidized; cold,rare,https://www.webexhibits.org/pigments/indiv/overview/verdigris.html,nostalgia; decay; mystery,bold
+Scheele's Green,#478800,green,hidden poison; Victorian luxury; lethal beauty,deceptive; lush; sinister,rare,https://en.wikipedia.org/wiki/Scheele%27s_Green,danger; mystery; power,bold
+Absinthe Green,#7FDD4C,green,hallucination; bohemian decadence; intoxication,delirious; hypnotic; wild,rare,https://en.wikipedia.org/wiki/Absinthe,decay; danger; wonder; desire,bold
+Viridian,#40826D,green,deep nature; reserve; quiet menace; resilience,composed; cool; mysterious,common,https://en.wikipedia.org/wiki/Viridian,hope; calm; mystery,bold
+Olive Drab,#6B8E23,green,bureaucracy; militarism; stagnation; camouflage,utilitarian; flat; oppressive,common,https://en.wikipedia.org/wiki/Olive_(color)#Olive_drab,tension; power; emptiness,bold
+Emerald,#50C878,green,fertility; enchantment; greed; illusion,lush; vivid; magical,common,https://en.wikipedia.org/wiki/Emerald_(color),hope; power; wonder,bold
+Prussian Blue,#003153,blue,melancholy; modernity; shadow; isolation,solemn; cerebral; cold,common,https://cypresstextiles.net/2025/04/30/book-report-no-2-the-secret-lives-of-color-by-kassia-st-clair/,grief; loneliness; mystery,bold
+Ultramarine,#120A8F,blue,divinity; priceless rarity; transcendence; devotion,awe-inspiring; sacred; boundless,common,https://www.webexhibits.org/pigments/indiv/overview/ultramarine.html,hope; power; wonder,bold
+Cerulean,#007BA7,blue,openness; escapism; lucid dreaming; clarity,airy; calm; detached,common,https://en.wikipedia.org/wiki/Cerulean,longing; hope; calm,bold
+Glaucous,#6082B6,blue,grief; stoicism; overcast stillness; fatigue,subdued; somber; wintry,rare,https://en.wikipedia.org/wiki/Glaucous,grief; calm; emptiness,bold
+Electric Cyan,#00E5EE,blue,artificial consciousness; surveillance; sterile future,clinical; electric; alien,rare,https://cinecode.app/movies-with/color-symbolism,fear; tension; emptiness,bold
+Indigo,#4B0082,blue,intuition; nocturnal secrecy; introspection; mysticism,deep; enigmatic; pensive,common,https://en.wikipedia.org/wiki/Indigo,loneliness; mystery; wonder,bold
+Steel Blue,#4682B4,blue,emotional numbness; corporate alienation; detachment,icy; rigid; impersonal,common,https://libretanegra.com/wp-content/uploads/2018/03/libro-color-3.pdf,loneliness; emptiness,bold
+Tyrian Purple,#66023C,purple,imperial authority; bloodshed; opulence; untouchability,commanding; decadent; ominous,rare,https://talking-about-books.com/2024/08/10/the-secret-lives-of-colour-kassia-st-clair/,danger; power,bold
+Mauve,#E0B0FF,purple,synthetic novelty; nostalgia; mourning transition,delicate; wistful; faded,rare,https://cypresstextiles.net/2025/04/30/book-report-no-2-the-secret-lives-of-color-by-kassia-st-clair/,grief; longing; nostalgia,bold
+Aubergine,#3B0918,purple,concealed violence; delusion; heavy glamour,theatrical; suffocating; dark,common,https://libretanegra.com/wp-content/uploads/2018/03/libro-color-3.pdf,tension; danger; mystery; desire,bold
+Lavender,#B57EDC,purple,fragility; queer subtext; twilight dreams; unease,ethereal; uncanny; tender,common,https://cinecode.app/movies-with/color-symbolism,longing; tension; innocence,bold
+Royal Plum,#673147,purple,impending death; repressed grief; faded aristocracy,ominous; stately; tragic,common,https://libretanegra.com/wp-content/uploads/2018/03/libro-color-3.pdf,grief; decay; power,bold
+Heliotrope,#DF73FF,purple,artificial ecstasy; surrealism; psychic instability,dizzying; synthetic; hallucinatory,rare,https://en.wikipedia.org/wiki/Heliotrope_(color),tension; joy; wonder; desire,bold
+Baker-Miller Pink,#FF91AF,pink,forced calm; behavioral control; irony; agitation,unsettling; saccharine; tense,rare,https://cypresstextiles.net/2025/04/30/book-report-no-2-the-secret-lives-of-color-by-kassia-st-clair/,tension; calm,bold
+Dusty Rose,#DCAE96,pink,faded romance; memory; domestic vulnerability,wistful; muted; soft,common,https://en.wikipedia.org/wiki/Rose_(color),longing; nostalgia; love,bold
+Shocking Pink,#FC0FC0,pink,rebellion; camp artifice; hyper-visibility; defiance,loud; playful; aggressive,common,https://en.wikipedia.org/wiki/Shocking_pink,anger; joy; power,bold
+Blush Pink,#DE5D83,pink,awakening; innocence; physical vulnerability,tender; youthful; exposed,common,https://en.wikipedia.org/wiki/Blush_(color),hope; love; innocence,bold
+Flesh Pink,#FFCBA4,pink,intimacy; corporeality; exposure; fragility,raw; human; uneasy,rare,https://en.wikipedia.org/wiki/Flesh_(color),tension; love; desire,bold
+Burnt Umber,#8A3324,brown,mortality; soil; old-master gravitas; humility,somber; grounded; aged,common,https://www.webexhibits.org/pigments/indiv/overview/umber.html,grief; nostalgia; calm,bold
+Raw Sienna,#D68A59,brown,warmth; weathered leather; rural memory,rustic; steady; comforting,common,https://www.webexhibits.org/pigments/indiv/overview/sienna.html,nostalgia; comfort,bold
+Mummy Brown,#8F4B28,brown,macabre history; funerary decay; relic obsession,morbid; antique; eerie,rare,https://en.wikipedia.org/wiki/Mummy_brown,grief; decay; mystery,bold
+Sepia,#704214,brown,archival memory; irreversible past; longing,nostalgic; faded; reflective,common,https://en.wikipedia.org/wiki/Sepia_(color),grief; longing; nostalgia,bold
+Chestnut,#954535,brown,comfort; tradition; autumn shelter,warm; stable; nostalgic,common,https://en.wikipedia.org/wiki/Chestnut_(color),nostalgia; calm; comfort,bold
+Taupe,#483C32,brown,neutrality; quiet resignation; understated elegance,restrained; drab; composed,common,https://en.wikipedia.org/wiki/Taupe,calm; emptiness,bold
+Obsidian,#1B2326,black,void; finality; occult mystery; absolute barrier,stark; silent; intimidating,common,https://mostlymondays.wordpress.com/2020/09/14/colourful-gossip/,fear; mystery; emptiness,bold
+Pitch Black,#050505,black,oblivion; moral abyss; concealment; terror,suffocating; hopeless; primal,common,https://mostlymondays.wordpress.com/2020/09/14/colourful-gossip/,fear; guilt; emptiness,bold
+Charcoal,#36454F,black,soot; industry; ash; quiet endurance,gritty; bleak; serious,common,https://mostlymondays.wordpress.com/2020/09/14/colourful-gossip/,grief; emptiness,bold
+Kohl,#2E2622,black,ritual; allure; theatrical gaze; protection,sharp; enigmatic; dramatic,rare,https://mostlymondays.wordpress.com/2020/09/14/colourful-gossip/,love; mystery; power; desire,bold
+Jet,#343434,black,mourning; polished grief; stoicism,austere; formal; somber,common,https://mostlymondays.wordpress.com/2020/09/14/colourful-gossip/,grief; calm,bold
+Lead White,#F0EFEA,white,toxic beauty; artificial purity; fragility; ghostliness,pale; brittle; haunting,rare,https://talking-about-books.com/2024/08/10/the-secret-lives-of-colour-kassia-st-clair/,fear; danger; innocence,bold
+Ivory,#FFFFF0,white,privilege; preservation; bone; quiet luxury,refined; fragile; nostalgic,common,https://en.wikipedia.org/wiki/Ivory_(color),nostalgia; calm; power,bold
+Chalk White,#F5F5F0,white,erasure; blankness; exposure; austere simplicity,bare; dry; stark,common,https://en.wikipedia.org/wiki/Chalk,loneliness; calm; emptiness,bold
+Clinical White,#F8FAFC,white,sterility; surveillance; dehumanization; void,cold; blinding; anxious,common,https://flashboards.yaroflasher.com/learn/color/color-symbolism/,fear; tension; emptiness,bold
+Alabaster,#EDEAE0,white,translucence; divinity; stillness; sculpture,serene; pure; distant,rare,https://en.wikipedia.org/wiki/Alabaster,innocence; calm; wonder,bold
+Payne's Grey,#536878,grey,storminess; ambivalence; shadow; melancholy,moody; atmospheric; pensive,rare,https://mostlymondays.wordpress.com/2020/09/14/colourful-gossip/,grief; tension; mystery,bold
+Ash Grey,#B2BEB5,grey,aftermath; exhaustion; fading life; neutrality,hollow; weary; quiet,common,https://en.wikipedia.org/wiki/Ash_gray,grief; decay; emptiness,bold
+Pewter,#8E918F,grey,utilitarian gloom; overcast memory; age,metallic; flat; solemn,rare,https://en.wikipedia.org/wiki/Pewter,nostalgia; emptiness,bold
+Gunmetal,#2A3439,grey,machinery; cold force; dystopian order,harsh; brooding; rigid,common,https://en.wikipedia.org/wiki/Gunmetal,fear; tension; power,bold
+Dove Grey,#D3D3D3,grey,truce; gentle restraint; emotional fog,soft; quiet; subdued,common,https://en.wikipedia.org/wiki/Grey,hope; calm,bold
+Fog Grey,#C4C7C9,grey,ambiguity; forgetting; liminal space,hazy; distant; lonely,common,https://en.wikipedia.org/wiki/Grey,loneliness; longing; mystery,bold
+Moss Green,#5A8046,green,,,common,chosen by the site owner,decay,dull
+Faded Brick,#8A5A52,red,,,common,picked by eye (approved by the site owner),,dull
+Rust Mud,#6E4A44,red,,,common,picked by eye (approved by the site owner),,dull
+Clay Dust,#9C7A62,orange,,,common,picked by eye (approved by the site owner),,dull
+Faded Copper,#8C6A55,orange,,,common,picked by eye (approved by the site owner),,dull
+Old Mustard,#9C8F5A,yellow,,,common,picked by eye (approved by the site owner),,dull
+Straw Dust,#A89F7A,yellow,,,common,picked by eye (approved by the site owner),,dull
+Lichen,#7C8471,green,,,common,picked by eye (approved by the site owner),,dull
+Swamp,#5B6350,green,,,common,picked by eye (approved by the site owner),,dull
+Slate Mist,#6B7A86,blue,,,common,picked by eye (approved by the site owner),,dull
+Storm Blue,#4F5D6B,blue,,,common,picked by eye (approved by the site owner),,dull
+Ashen Plum,#6E5E6E,purple,,,common,picked by eye (approved by the site owner),,dull
+Faded Violet,#7E7385,purple,,,common,picked by eye (approved by the site owner),,dull
+Dusty Mauve,#9E8285,pink,,,common,picked by eye (approved by the site owner),,dull
+Faded Blush,#A88E8C,pink,,,common,picked by eye (approved by the site owner),,dull
+Mud,#6B5D4F,brown,,,common,picked by eye (approved by the site owner),,dull
+Dry Earth,#85766A,brown,,,common,picked by eye (approved by the site owner),,dull
+Wet Stone,#6E6E68,grey,,,common,picked by eye (approved by the site owner),,dull
+Cold Ash,#8A8C88,grey,,,common,picked by eye (approved by the site owner),,dull
+Soot,#3A3835,black,,,common,picked by eye (approved by the site owner),,dull
+Old Linen,#CFC9BC,white,,,common,picked by eye (approved by the site owner),,dull
+Yellowed Paper,#D6CDB4,white,,,common,picked by eye (approved by the site owner),,dull

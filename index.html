@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Symbolic Palette</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="intro">
+      <h1>Symbolic Palette</h1>
+      <p>Describe a scene. Get a color palette whose meanings come from books on color symbolism.</p>
+    </header>
+
+    <form id="scene-form" class="scene-form">
+      <label for="scene">Your scene</label>
+      <textarea id="scene" rows="4"
+        placeholder="An old man alone in his kitchen at dawn, the day after his wife's funeral."></textarea>
+      <button type="submit" id="generate" disabled>Loading colors…</button>
+    </form>
+
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+
+    <section id="result" class="result" hidden>
+      <p id="moods" class="moods"></p>
+      <ul id="palette" class="palette"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
