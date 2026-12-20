@@ -263,7 +263,9 @@ const joinAnd = items => items.length < 2 ? items.join("") :
 // "Why it fits": only facts from the data. The user's words, the mood, and who links the color to it.
 function whyItFits(cand) {
   const fam = cand.color.color_family.toLowerCase();
-  const start = `Your words ${quote(cand.words)} point to ${cand.mood}`;
+  const start = cand.words.length === 1
+    ? `Your word ${quote(cand.words)} points to ${cand.mood}`
+    : `Your words ${quote(cand.words)} point to ${cand.mood}`;
   if (!cand.sourced) return `${start}. No book links a color to ${cand.mood} yet.`;
   const who = bookMeanings(cand.mood, fam).length ? "the books" : "a film study";
   return `${start}, and ${who} link ${fam} to ${cand.mood}.`;
