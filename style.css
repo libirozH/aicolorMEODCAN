@@ -75,7 +75,11 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 .message { min-height: 1.5em; margin: 20px 0 0; color: #8A3B2E; }
 
-.moods { color: var(--ink-soft); margin: 8px 0 16px; }
+.moods { color: var(--ink-soft); margin: 8px 0 4px; }
+
+.left-out { color: var(--ink-soft); font-size: 0.9rem; margin: 0 0 16px; }
+
+.why { margin: 8px 0 0; font-size: 0.9rem; }
 
 .palette {
   list-style: none;
