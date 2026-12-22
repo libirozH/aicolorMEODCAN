@@ -329,6 +329,30 @@ function whyItFits(cand) {
   return `${start}, and ${who} link ${fam} to ${cand.mood}.`;
 }
 
+// Build step 5: a Copy button that copies just the color code (e.g. "#3A2F5B").
+function copyButton(code) {
+  const button = el("button", "copy", "Copy");
+  button.type = "button";
+  button.setAttribute("aria-label", `Copy ${code}`);
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      // Older browsers: copy through a hidden text box.
+      const box = document.createElement("textarea");
+      box.value = code;
+      document.body.append(box);
+      box.select();
+      document.execCommand("copy");
+      box.remove();
+    }
+    button.textContent = "Copied ✓";
+    clearTimeout(button.timer);
+    button.timer = setTimeout(() => { button.textContent = "Copy"; }, 2000);
+  });
+  return button;
+}
+
 // Build step 4: a film that used this color family for this same mood (references.csv),
 // words only, no images (approved by the site owner). One at random if several match.
 // Skipped when the meaning itself already comes from the film article (mystery).
@@ -372,7 +396,10 @@ function render(moods, palette, blocked) {
     const info = el("div");
     info.append(el("span", "role", ROLES[i] + (cand.base ? " · base color" : "")));
     info.append(el("h3", "", c.name));
-    info.append(el("span", "hex", hex.toUpperCase()));
+    const code = hex.toUpperCase();
+    const hexRow = el("div", "hex-row");
+    hexRow.append(el("span", "hex", code), copyButton(code));
+    info.append(hexRow);
 
     if (cand.base) {
       info.append(el("p", "meaning", "A calm everyday color for walls, wood, floors or paper. It ties the other colors together."));

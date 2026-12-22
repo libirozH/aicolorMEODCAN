@@ -81,6 +81,19 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 .why { margin: 8px 0 0; font-size: 0.9rem; }
 
+.hex-row { display: flex; align-items: center; gap: 10px; }
+
+button.copy {
+  margin: 0;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  background: transparent;
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+button.copy:hover { border-color: var(--accent); color: var(--ink); }
+
 .film { margin: 6px 0 0; font-size: 0.9rem; }
 .film strong { font-weight: 600; }
 .film .source { display: inline; }
