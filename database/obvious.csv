@@ -1,7 +1,7 @@
 type,word,blocked color family,can use rarely
 mood,love,"red, pink",
 mood,danger,red,rare only
-mood,anger,red,
+mood,anger,red,rare only
 mood,grief,"grey, white, black",
 mood,joy,pink,
 mood,innocence,"white, pink",

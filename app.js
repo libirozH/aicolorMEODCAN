@@ -1,20 +1,14 @@
 // Symbolic Palette — build steps 2 and 3: one palette, obvious colors left out, "why it fits".
-// Rules only, no AI: words in the scene -> moods -> colors -> book meanings.
-// All data comes from the CSV files in the "database" folder.
+// Rules only, no AI: words in the scene -> moods -> color families -> book meanings.
+// Colors are picked from a hidden color wheel (approved by the site owner, 2026-12-22).
+// The meanings come from the CSV files in the "database" folder. colors.csv is kept but not used.
 
 const PALETTE_SIZE = 5;
-
-// One calm everyday color (walls, wood, floor, paper) ties each palette together.
-// It is not a symbol, so it may ignore the obvious list, but an allowed one is used when possible.
-const BASE_COLORS = [
-  "Ivory", "Alabaster", "Lead White", "Old Linen", "Yellowed Paper",
-  "Raw Sienna", "Chestnut", "Dry Earth", "Taupe", "Dove Grey", "Wet Stone",
-];
 const MAX_PER_FAMILY = 2;
 const ROLES = ["background", "background", "character", "character", "detail"];
 
-// Which tone each mood prefers (approved by the site owner). Moods not listed are mixed.
-// A "dull" mood mostly gets dull colors, with at most one bold color as an accent (and the reverse).
+// Which tone each mood prefers (approved by the site owner). Moods not listed follow the scene's main mood.
+// At most one color per palette may be in the other tone, and only when a mood in the scene asks for it.
 const TONE = {
   grief: "dull", loneliness: "dull", longing: "dull", nostalgia: "dull",
   guilt: "dull", decay: "dull", emptiness: "dull",
@@ -23,7 +17,83 @@ const TONE = {
 };
 const MAX_OFF_TONE = 1;
 
-const data = { colors: [], feelings: [], keywords: [], references: [], obvious: [] };
+// ---------- The hidden color wheel ----------
+// Each family is a slice of the wheel: hue (around, in degrees), saturation (grey -> strong, %)
+// and lightness (dark -> light, %). "bold" and "dull" are two areas inside the slice.
+// Black, white and grey sit in the middle of the wheel (no or almost no color).
+const WHEEL = {
+  red:    { hue: [350, 370], bold: { s: [60, 85], l: [30, 50] }, dull: { s: [18, 35], l: [28, 50] } },
+  orange: { hue: [18, 35],   bold: { s: [70, 90], l: [45, 58] }, dull: { s: [20, 38], l: [38, 58] } },
+  yellow: { hue: [42, 56],   bold: { s: [75, 95], l: [50, 62] }, dull: { s: [18, 35], l: [45, 65] } },
+  green:  { hue: [80, 160],  bold: { s: [40, 70], l: [28, 48] }, dull: { s: [12, 28], l: [30, 50] } },
+  blue:   { hue: [195, 235], bold: { s: [50, 80], l: [30, 52] }, dull: { s: [12, 28], l: [32, 55] } },
+  purple: { hue: [260, 295], bold: { s: [40, 65], l: [30, 50] }, dull: { s: [10, 25], l: [32, 55] } },
+  pink:   { hue: [320, 350], bold: { s: [55, 80], l: [62, 78] }, dull: { s: [18, 32], l: [55, 72] } },
+  brown:  { hue: [18, 38],   bold: { s: [40, 60], l: [22, 38] }, dull: { s: [12, 25], l: [25, 42] } },
+  grey:   { hue: [0, 360],   bold: { s: [0, 6],   l: [40, 70] }, dull: { s: [0, 6],   l: [40, 70] } },
+  white:  { hue: [30, 60],   bold: { s: [0, 30],  l: [94, 98] }, dull: { s: [8, 25],  l: [84, 91] } },
+  black:  { hue: [0, 360],   bold: { s: [0, 10],  l: [5, 12] },  dull: { s: [0, 8],   l: [10, 18] } },
+};
+const FAMILIES = Object.keys(WHEEL);
+// "Rare only" in obvious.csv (e.g. red for anger) = only dark shades of that family.
+const DARK_ONLY_L = [15, 28];
+
+// The base color (walls, wood, floor, paper). It is not a symbol, so it may ignore
+// the obvious list, but an allowed one is used when possible.
+const BASE_AREAS = [
+  { name: "Off-white",  family: "white", hue: [35, 55], s: [15, 35], l: [88, 95] },
+  { name: "Beige",      family: "brown", hue: [30, 45], s: [20, 35], l: [74, 84] },
+  { name: "Light wood", family: "brown", hue: [25, 36], s: [35, 50], l: [55, 66] },
+  { name: "Light grey", family: "grey",  hue: [0, 360], s: [0, 6],   l: [68, 80] },
+];
+
+const between = ([a, b]) => a + Math.random() * (b - a);
+
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return "#" + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+// A simple name from where the color sits on the wheel, e.g. "Dark dull red".
+function shadeName(family, tone, l) {
+  if (["black", "white", "grey"].includes(family)) {
+    if (family === "grey") return l < 50 ? "Dark grey" : l > 62 ? "Light grey" : "Grey";
+    if (family === "white") return tone === "dull" ? "Old white" : "White";
+    return "Black";
+  }
+  const light = l < 32 ? "Dark " : l > 65 ? "Light " : "";
+  // A dark bold shade is just "Dark red", not "Dark bright red" (approved by the site owner).
+  const word = tone === "dull" ? "dull " : light === "Dark " ? "" : "bright ";
+  const name = `${light}${word}${family}`;
+  return name[0].toUpperCase() + name.slice(1);
+}
+
+// Pick one point on the wheel inside a family's slice.
+function makeColor(family, tone, darkOnly) {
+  const area = WHEEL[family][tone];
+  const h = between(WHEEL[family].hue) % 360, s = between(area.s);
+  const l = darkOnly ? between(DARK_ONLY_L) : between(area.l);
+  return { family, tone, darkOnly, hex: hslToHex(h, s, l), name: shadeName(family, tone, l) };
+}
+
+function makeBase(area, tone) {
+  const s = tone === "dull" ? Math.min(...area.s) + 0.4 * (between(area.s) - Math.min(...area.s)) : between(area.s);
+  const hex = hslToHex(between(area.hue) % 360, s, between(area.l));
+  return { family: area.family, tone, hex, name: area.name };
+}
+
+// How far apart two colors look (simple RGB distance), so a palette has no near-twins.
+function distance(a, b) {
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const [x, y] = [rgb(a), rgb(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+}
+const MIN_DISTANCE = 40;
+
+const data = { feelings: [], keywords: [], references: [], obvious: [] };
 
 // ---------- Reading the CSV files ----------
 
@@ -51,7 +121,7 @@ function parseCSV(text) {
 const list = (value, sep) => value.split(sep).map(s => s.trim().toLowerCase()).filter(Boolean);
 
 async function loadData() {
-  const files = ["colors", "feelings", "keywords", "references", "obvious"];
+  const files = ["feelings", "keywords", "references", "obvious"];
   const texts = await Promise.all(files.map(f =>
     fetch(`database/${f}.csv`).then(r => {
       if (!r.ok) throw new Error(f);
@@ -130,10 +200,11 @@ function allBlocks(scene, moods) {
   ];
 }
 
-function isBlocked(color, blocked) {
-  const fam = color.color_family.toLowerCase();
-  const rare = color.common_or_rare.toLowerCase() === "rare";
-  return blocked.some(b => b.family === fam && !(b.rareOnly && rare));
+// "no" = family blocked, "dark" = only dark shades allowed ("rare only"), "yes" = free.
+function familyRule(family, blocked) {
+  const rules = blocked.filter(b => b.family === family);
+  if (!rules.length) return "yes";
+  return rules.every(b => b.rareOnly) ? "dark" : "no";
 }
 
 // ---------- Meanings (books only) ----------
@@ -166,75 +237,58 @@ function meaningsFor(mood, family) {
 
 // ---------- Moods -> one palette ----------
 
-// Colors allowed for a mood: they need a source for that mood and must not be obvious.
-function candidatesFor(mood, blocked) {
-  const allowed = c => !isBlocked(c, blocked);
-  const withSource = data.colors.filter(c => meaningsFor(mood, c.color_family.toLowerCase()).length);
-  if (withSource.length) return withSource.filter(allowed).map(c => ({ color: c, mood, sourced: true }));
-  // No book for this mood yet (longing, nostalgia): use the colors tagged with it,
-  // plus every color in the mood's preferred tone.
-  return data.colors
-    .filter(c => list(c.core_moods || "", ";").includes(mood) || (TONE[mood] && c.tone === TONE[mood]))
-    .filter(allowed)
-    .map(c => ({ color: c, mood, sourced: false }));
+// Families allowed for a mood: they need a source for that mood and must not be obvious.
+function familiesFor(mood, blocked) {
+  const open = FAMILIES.filter(f => familyRule(f, blocked) !== "no");
+  const withSource = FAMILIES.filter(f => meaningsFor(mood, f).length);
+  if (withSource.length) {
+    return withSource.filter(f => open.includes(f)).map(f => ({ family: f, sourced: true }));
+  }
+  // No book for this mood yet (longing, nostalgia): any allowed family, marked "No book source yet".
+  return open.map(f => ({ family: f, sourced: false }));
 }
 
-const offTone = cand => TONE[cand.mood] && cand.color.tone && cand.color.tone !== TONE[cand.mood];
-
-// The base color: prefer one that isn't blocked and matches the main mood's tone.
-function pickBase(moods, blocked) {
-  const pool = data.colors.filter(c => BASE_COLORS.includes(c.color_name));
-  const tone = TONE[moods[0].mood];
-  const tries = [
-    c => !isBlocked(c, blocked) && (!tone || c.tone === tone),
-    c => !isBlocked(c, blocked),
-    () => true,
-  ];
-  for (const ok of tries) {
-    const options = pool.filter(ok);
-    if (options.length) return options[Math.floor(Math.random() * options.length)];
-  }
-  return null;
+// The base color: prefer one that isn't blocked. Its softness follows the main mood.
+function pickBase(moods, blocked, tone) {
+  const free = BASE_AREAS.filter(a => familyRule(a.family, blocked) === "yes");
+  const pool = free.length ? free : BASE_AREAS;
+  return makeBase(pool[Math.floor(Math.random() * pool.length)], tone);
 }
 
 // The base color comes first. Each other slot picks a mood (stronger moods are picked
-// more often), then a color for that mood, so the palette mixes the scene's moods.
+// more often), then a family for that mood, then a point on the wheel inside that family.
 function buildPalette(moods, blocked) {
+  const mainTone = TONE[moods[0].mood] || moods.map(m => TONE[m.mood]).find(Boolean) ||
+    (Math.random() < 0.5 ? "bold" : "dull");
   const pools = moods
-    .map(m => ({
-      ...m,
-      cands: candidatesFor(m.mood, blocked)
-        .map(c => ({ ...c, words: m.words, weight: Math.random() * (list(c.color.core_moods || "", ";").includes(m.mood) ? 1.5 : 1) }))
-        .sort((a, b) => b.weight - a.weight),
-    }))
-    .filter(m => m.cands.length);
+    .map(m => ({ ...m, fams: familiesFor(m.mood, blocked) }))
+    .filter(m => m.fams.length);
 
-  const chosen = [], usedNames = new Set(), perFamily = {};
+  const chosen = [], perFamily = {};
   let offToneCount = 0;
-  const base = pickBase(moods, blocked);
-  if (base) {
-    chosen.push({ color: base, base: true });
-    usedNames.add(base.color_name);
-  }
-  // Relax level 0: all rules. 1: allow more than 2 per family. 2: also allow more off-tone colors.
-  const fits = (c, relax) => !usedNames.has(c.color.color_name) &&
-    (relax >= 1 || (perFamily[c.color.color_family.toLowerCase()] || 0) < MAX_PER_FAMILY) &&
-    (relax >= 2 || !offTone(c) || offToneCount < MAX_OFF_TONE);
-  const take = c => {
-    chosen.push(c);
-    usedNames.add(c.color.color_name);
-    const fam = c.color.color_family.toLowerCase();
-    perFamily[fam] = (perFamily[fam] || 0) + 1;
-    if (offTone(c)) offToneCount++;
-  };
+  const base = pickBase(moods, blocked, mainTone);
+  chosen.push({ color: base, base: true });
 
+  // Relax level 0: all rules. 1: allow more than 2 per family. 2: allow near-twin colors.
   for (const relax of [0, 1, 2]) {
-    while (chosen.length < PALETTE_SIZE) {
-      const open = pools.filter(m => m.cands.some(c => fits(c, relax)));
+    let tries = 0;
+    while (chosen.length < PALETTE_SIZE && tries++ < 200) {
+      const open = pools.filter(m => m.fams.some(f => relax >= 1 || (perFamily[f.family] || 0) < MAX_PER_FAMILY));
       if (!open.length) break;
       let r = Math.random() * open.reduce((sum, m) => sum + m.score, 0);
       const pick = open.find(m => (r -= m.score) <= 0) || open[open.length - 1];
-      take(pick.cands.find(c => fits(c, relax)));
+      const fams = pick.fams.filter(f => relax >= 1 || (perFamily[f.family] || 0) < MAX_PER_FAMILY);
+      const fam = fams[Math.floor(Math.random() * fams.length)];
+
+      // The mood's own tone; a second off-tone color is pulled back to the main tone.
+      let tone = TONE[pick.mood] || mainTone;
+      if (tone !== mainTone && offToneCount >= MAX_OFF_TONE) tone = mainTone;
+      const color = makeColor(fam.family, tone, familyRule(fam.family, blocked) === "dark");
+      if (relax < 2 && chosen.some(c => distance(c.color.hex, color.hex) < MIN_DISTANCE)) continue;
+
+      chosen.push({ color, mood: pick.mood, sourced: fam.sourced, words: pick.words });
+      perFamily[fam.family] = (perFamily[fam.family] || 0) + 1;
+      if (tone !== mainTone) offToneCount++;
     }
   }
   return chosen;
@@ -262,7 +316,7 @@ const joinAnd = items => items.length < 2 ? items.join("") :
 
 // "Why it fits": only facts from the data. The user's words, the mood, and who links the color to it.
 function whyItFits(cand) {
-  const fam = cand.color.color_family.toLowerCase();
+  const fam = cand.color.family;
   const start = cand.words.length === 1
     ? `Your word ${quote(cand.words)} points to ${cand.mood}`
     : `Your words ${quote(cand.words)} point to ${cand.mood}`;
@@ -294,7 +348,7 @@ function render(moods, palette, blocked) {
 
   palette.forEach((cand, i) => {
     const c = cand.color;
-    const hex = c.hex_code.startsWith("#") ? c.hex_code : "#" + c.hex_code;
+    const hex = c.hex;
     const li = el("li", "color");
 
     const swatch = el("div", "swatch");
@@ -303,7 +357,7 @@ function render(moods, palette, blocked) {
 
     const info = el("div");
     info.append(el("span", "role", ROLES[i] + (cand.base ? " · base color" : "")));
-    info.append(el("h3", "", c.color_name));
+    info.append(el("h3", "", c.name));
     info.append(el("span", "hex", hex.toUpperCase()));
 
     if (cand.base) {
@@ -313,8 +367,8 @@ function render(moods, palette, blocked) {
       return;
     }
     if (cand.sourced) {
-      for (const m of meaningsFor(cand.mood, c.color_family.toLowerCase())) {
-        info.append(el("p", "meaning", `${c.color_family}: ${m.text}`));
+      for (const m of meaningsFor(cand.mood, c.family)) {
+        info.append(el("p", "meaning", `${c.family}: ${m.text}`));
         info.append(el("p", "source", m.source));
       }
     } else {
