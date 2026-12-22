@@ -407,6 +407,13 @@ loadData()
     $("generate").disabled = false;
     $("generate").textContent = "Generate palette";
     $("scene-form").addEventListener("submit", generate);
+    // Enter makes the palette; Shift+Enter still starts a new line (approved by the site owner).
+    $("scene").addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        $("scene-form").requestSubmit();
+      }
+    });
   })
   .catch(() => {
     $("generate").textContent = "Couldn't load colors";
