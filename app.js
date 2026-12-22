@@ -329,6 +329,16 @@ function whyItFits(cand) {
   return `${start}, and ${who} link ${fam} to ${cand.mood}.`;
 }
 
+// Build step 4: a film that used this color family for this same mood (references.csv),
+// words only, no images (approved by the site owner). One at random if several match.
+// Skipped when the meaning itself already comes from the film article (mystery).
+function filmFor(cand) {
+  if (!cand.sourced || !bookMeanings(cand.mood, cand.color.family).length) return null;
+  const films = data.references.filter(r =>
+    list(r.moods, ";").includes(cand.mood) && r.color.toLowerCase().includes(cand.color.family));
+  return films.length ? films[Math.floor(Math.random() * films.length)] : null;
+}
+
 // Which obvious colors were left out, for the moods in this scene.
 function leftOutText(blocked) {
   const parts = [];
@@ -379,6 +389,15 @@ function render(moods, palette, blocked) {
       info.append(el("p", "meaning no-source", "No book source yet."));
     }
     info.append(el("p", "why", "Why it fits: " + whyItFits(cand)));
+    const film = filmFor(cand);
+    if (film) {
+      const line = el("p", "film");
+      line.append(el("strong", "", "Also used this way in: "));
+      line.append(el("em", "", film.title));
+      line.append(`${film.year ? ` (${film.year})` : ""}: ${film.color} — ${film["what it expresses"]}. `);
+      line.append(el("span", "source", `(${film.source})`));
+      info.append(line);
+    }
     li.append(info);
     ul.append(li);
   });

@@ -81,6 +81,10 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 .why { margin: 8px 0 0; font-size: 0.9rem; }
 
+.film { margin: 6px 0 0; font-size: 0.9rem; }
+.film strong { font-weight: 600; }
+.film .source { display: inline; }
+
 .palette {
   list-style: none;
   margin: 0;
