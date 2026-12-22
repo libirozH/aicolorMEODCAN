@@ -451,6 +451,28 @@ function generate(event) {
   render(moods, palette, blocked);
 }
 
+// A different example scene in the empty box on every visit (approved by the site owner),
+// never the same one twice in a row on the same browser.
+const EXAMPLE_SCENES = [
+  "An old man alone in his kitchen at dawn, the day after his wife's funeral.",
+  "A girl waiting at a rainy bus stop at night, scared of the dark.",
+  "Two kids laughing in a sunny garden on the first day of summer.",
+  "A lonely lighthouse by a stormy sea in winter.",
+  "A couple dancing at a wedding under warm lights.",
+  "A soldier walking through ruins of an abandoned city.",
+  "A child finding a secret door in the forest.",
+  "A mother holding her newborn baby by the window in the morning.",
+];
+function pickExample() {
+  let last = null;
+  try { last = localStorage.getItem("lastExample"); } catch { /* storage off: just pick */ }
+  const options = EXAMPLE_SCENES.filter(s => s !== last);
+  const scene = options[Math.floor(Math.random() * options.length)];
+  try { localStorage.setItem("lastExample", scene); } catch { /* ignore */ }
+  $("scene").placeholder = scene;
+}
+pickExample();
+
 loadData()
   .then(() => {
     $("generate").disabled = false;
