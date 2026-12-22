@@ -76,22 +76,26 @@ function makeColor(family, tone, darkOnly) {
   const area = WHEEL[family][tone];
   const h = between(WHEEL[family].hue) % 360, s = between(area.s);
   const l = darkOnly ? between(DARK_ONLY_L) : between(area.l);
-  return { family, tone, darkOnly, hex: hslToHex(h, s, l), name: shadeName(family, tone, l) };
+  return { family, tone, darkOnly, h, s, l, hex: hslToHex(h, s, l), name: shadeName(family, tone, l) };
 }
 
 function makeBase(area, tone) {
   const s = tone === "dull" ? Math.min(...area.s) + 0.4 * (between(area.s) - Math.min(...area.s)) : between(area.s);
-  const hex = hslToHex(between(area.hue) % 360, s, between(area.l));
-  return { family: area.family, tone, hex, name: area.name };
+  const h = between(area.hue) % 360, l = between(area.l);
+  return { family: area.family, tone, h, s, l, hex: hslToHex(h, s, l), name: area.name };
 }
 
-// How far apart two colors look (simple RGB distance), so a palette has no near-twins.
-function distance(a, b) {
-  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  const [x, y] = [rgb(a), rgb(b)];
-  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+// Two colors are different enough (approved by the site owner) when they are at least
+// 30 degrees apart on the wheel, or one is clearly lighter or darker (25 points).
+// Black, white and grey (no color) always count as different from a colored shade.
+const MIN_HUE_GAP = 30, MIN_LIGHT_GAP = 25;
+const isNeutral = c => ["black", "white", "grey"].includes(c.family) || c.s < 10;
+function differentEnough(a, b) {
+  if (Math.abs(a.l - b.l) >= MIN_LIGHT_GAP) return true;
+  if (isNeutral(a) || isNeutral(b)) return !(isNeutral(a) && isNeutral(b));
+  const gap = Math.abs(a.h - b.h) % 360;
+  return Math.min(gap, 360 - gap) >= MIN_HUE_GAP;
 }
-const MIN_DISTANCE = 40;
 
 const data = { feelings: [], keywords: [], references: [], obvious: [] };
 
@@ -269,7 +273,7 @@ function buildPalette(moods, blocked) {
   const base = pickBase(moods, blocked, mainTone);
   chosen.push({ color: base, base: true });
 
-  // Relax level 0: all rules. 1: allow more than 2 per family. 2: allow near-twin colors.
+  // Relax level 0: all rules. 1: allow more than 2 per family. 2: allow similar shades (only when nothing different is left).
   for (const relax of [0, 1, 2]) {
     let tries = 0;
     while (chosen.length < PALETTE_SIZE && tries++ < 200) {
@@ -284,7 +288,7 @@ function buildPalette(moods, blocked) {
       let tone = TONE[pick.mood] || mainTone;
       if (tone !== mainTone && offToneCount >= MAX_OFF_TONE) tone = mainTone;
       const color = makeColor(fam.family, tone, familyRule(fam.family, blocked) === "dark");
-      if (relax < 2 && chosen.some(c => distance(c.color.hex, color.hex) < MIN_DISTANCE)) continue;
+      if (relax < 2 && chosen.some(c => !differentEnough(c.color, color))) continue;
 
       chosen.push({ color, mood: pick.mood, sourced: fam.sourced, words: pick.words });
       perFamily[fam.family] = (perFamily[fam.family] || 0) + 1;
