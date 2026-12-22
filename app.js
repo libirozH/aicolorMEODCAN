@@ -387,6 +387,9 @@ function render(moods, palette, blocked) {
 
 function generate(event) {
   event.preventDefault();
+  // An empty box uses the example scene shown in it (approved by the site owner),
+  // and puts it in the box so the user sees what made the palette.
+  if (!$("scene").value.trim()) $("scene").value = $("scene").placeholder;
   const scene = $("scene").value.trim();
   if (!scene) return showMessage("Describe your scene first.");
 

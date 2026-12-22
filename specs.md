@@ -198,7 +198,7 @@ Each test passes if the tool **doesn't crash** and gives a **clear, friendly mes
 
 | # | Input | Expected |
 |---|---|---|
-| M1 | Empty description | Message: "Describe your scene first" |
+| M1 | Empty description | Uses the example scene shown in the box, puts it in the box, and shows its palette |
 | M2 | One word: "sad" | Works, or asks for a bit more detail |
 | M3 | Very long text (3+ pages) | Works, or politely asks for a shorter description |
 | M4 | Gibberish: "asdkjh qwe" | Message that it couldn't understand a scene |
