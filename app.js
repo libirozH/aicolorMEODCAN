@@ -318,15 +318,12 @@ const quote = words => words.map(w => `“${w}”`).join(", ");
 const joinAnd = items => items.length < 2 ? items.join("") :
   items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
 
-// "Why it fits": only facts from the data. The user's words, the mood, and who links the color to it.
+// "Why it fits": the user's words and the mood they point to. The books are used to choose
+// the color, but the "books link X to Y" part is not shown (site owner's choice, 2026-12-22).
 function whyItFits(cand) {
-  const fam = cand.color.family;
-  const start = cand.words.length === 1
-    ? `Your word ${quote(cand.words)} points to ${cand.mood}`
-    : `Your words ${quote(cand.words)} point to ${cand.mood}`;
-  if (!cand.sourced) return `${start}. No book links a color to ${cand.mood} yet.`;
-  const who = bookMeanings(cand.mood, fam).length ? "the books" : "a film study";
-  return `${start}, and ${who} link ${fam} to ${cand.mood}.`;
+  return cand.words.length === 1
+    ? `Your word ${quote(cand.words)} points to ${cand.mood}.`
+    : `Your words ${quote(cand.words)} point to ${cand.mood}.`;
 }
 
 // Build step 5: a Copy button that copies just the color code (e.g. "#3A2F5B").
@@ -412,9 +409,8 @@ function render(moods, palette, blocked) {
         info.append(el("p", "meaning", `${c.family}: ${m.text}`));
         info.append(el("p", "source", m.source));
       }
-    } else {
-      info.append(el("p", "meaning no-source", "No book source yet."));
     }
+    // "No book source yet." is no longer shown (site owner's choice, 2026-12-22).
     info.append(el("p", "why", "Why it fits: " + whyItFits(cand)));
     const film = filmFor(cand);
     if (film) {
