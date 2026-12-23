@@ -85,14 +85,58 @@ function makeColor(family, tone, darkOnly, shade = "") {
   const area = WHEEL[family][tone];
   const h = between(SHADE_HUES[shade] || WHEEL[family].hue) % 360, s = between(area.s);
   const l = darkOnly ? between(DARK_ONLY_L) : between(area.l);
-  return { family, tone, darkOnly, h, s, l, hex: hslToHex(h, s, l), name: shadeName(family, tone, l) };
+  return restyle({ family, tone, darkOnly, shade, h, s0: s, l0: l });
 }
 
 function makeBase(area, tone) {
   const s = tone === "dull" ? Math.min(...area.s) + 0.4 * (between(area.s) - Math.min(...area.s)) : between(area.s);
   const h = between(area.hue) % 360, l = between(area.l);
-  return { family: area.family, tone, h, s, l, hex: hslToHex(h, s, l), name: area.name, area: area.name };
+  return restyle({ family: area.family, tone, h, s0: s, l0: l, area: area.name });
 }
+
+// ---------- Build step 8, part 2: how comments change the look of a color ----------
+// light: -2 (much darker) to 2 (much lighter). strength: -2 (much softer) to 2 (much brighter).
+// temp: "warm", "cool" or null. feelings: moods added by a comment, e.g. "more hopeful".
+// Kept for the scene in the box, until a new scene is written or the page is closed.
+const noComments = () => ({ light: 0, strength: 0, temp: null, feelings: [] });
+let comments = noComments();
+const MAX_STEPS = 2;
+// How dark and light each family may get before it stops being that color (a dark pink would look
+// red, a dark yellow brown). Black and white never change.
+const LIGHT_LIMITS = {
+  red: [15, 55], "purplish red": [12, 28], orange: [32, 72], yellow: [38, 80], green: [14, 74],
+  blue: [14, 78], purple: [14, 78], pink: [58, 88], brown: [14, 52], grey: [24, 82],
+};
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+// Works out the final look from the first look (s0, l0) and the comments so far.
+function restyle(color) {
+  const { s0, l0, area, family, shade } = color;
+  const limits = area ? [48, 96] : LIGHT_LIMITS[family];
+  let s = s0, l = l0;
+  if (limits) {
+    const top = color.darkOnly ? DARK_ONLY_L[1] : limits[1];
+    l = clamp(l0 + comments.light * 12, Math.min(limits[0], l0), Math.max(top, l0));
+    if (family !== "grey") {
+      // Shades that only have their meaning when they are strong are never softened much.
+      const lowest = ALWAYS_BOLD.includes(shade) ? 60 : 12;
+      s = comments.strength < 0 ? Math.max(s0 * 0.6 ** -comments.strength, Math.min(lowest, s0))
+        : Math.min(95, s0 + comments.strength * (area ? 6 : 18));
+    }
+  }
+  const look = limits && !area && family !== "grey" ? (s < 39 ? "dull" : "bold") : color.tone;
+  const moved = l < l0 - 1 ? " (darker)" : l > l0 + 1 ? " (lighter)" : "";
+  return Object.assign(color, {
+    s, l, hex: hslToHex(color.h, s, l), name: area ? area + moved : shadeName(family, look, l),
+  });
+}
+
+// Warm and cool families. Books: yellow is warm (Goethe p. 307), blue is cold (Goethe p. 311);
+// orange and red warm, violet and deep green cold (Chevreul p. xxxiii). Pink and brown are not
+// from a book (approved by the site owner, 2026-12-23).
+const TEMPERATURE = { warm: ["yellow", "orange", "red", "pink", "brown"], cool: ["blue", "purple", "green"] };
+const temperatureOf = c => TEMPERATURE.warm.includes(c.family) ? "warm"
+  : ["blue", "purple"].includes(c.family) || (c.family === "green" && c.l <= 32) ? "cool" : null;
 
 // Two colors are different enough (approved by the site owner) when they are at least
 // 30 degrees apart on the wheel, or one is clearly lighter or darker (25 points).
@@ -125,7 +169,7 @@ const isRemoved = (color, removed = session.removed) => removed.some(r => nearly
   (r.family === color.family && !r.area && !color.area && !differentEnough(r, color)) ||
   (r.area && r.area === color.area));
 
-const data = { feelings: [], keywords: [], references: [], obvious: [], rules: [] };
+const data = { feelings: [], keywords: [], references: [], obvious: [], rules: [], feedback: [] };
 
 // ---------- Reading the CSV files ----------
 
@@ -153,7 +197,7 @@ function parseCSV(text) {
 const list = (value, sep) => value.split(sep).map(s => s.trim().toLowerCase()).filter(Boolean);
 
 async function loadData() {
-  const files = ["feelings", "keywords", "references", "obvious", "rules"];
+  const files = ["feelings", "keywords", "references", "obvious", "rules", "feedback"];
   const texts = await Promise.all(files.map(f =>
     fetch(`database/${f}.csv`).then(r => {
       if (!r.ok) throw new Error(f);
@@ -389,11 +433,14 @@ function buildPalette(moods, blocked, leadOnly = false) {
 }
 
 // Adds colors to a palette until it is full. The first color is the base, and it carries the palette's tone.
-function fillPalette(start, moods, blocked, leadOnly) {
+// "want" limits the choice to one temperature and/or one mood (used by comments).
+function fillPalette(start, moods, blocked, leadOnly, want = {}) {
   const chosen = [...start], perFamily = {};
   const mainTone = chosen[0].color.tone;
   const pools = moods
-    .map(m => ({ ...m, fams: familiesFor(m.mood, blocked) }))
+    .filter(m => !want.mood || m.mood === want.mood)
+    .map(m => ({ ...m, fams: familiesFor(m.mood, blocked)
+      .filter(f => !want.temp || TEMPERATURE[want.temp].includes(f.family)) }))
     .filter(m => m.fams.length);
 
   let offToneCount = 0;
@@ -404,7 +451,8 @@ function fillPalette(start, moods, blocked, leadOnly) {
 
   // Relax level 0: all rules. 1: allow more than 2 per family. 2: allow similar shades (only when nothing different is left).
   // 3: allow a shade close to a removed one (never the same one), when the scene has nothing else.
-  const steps = [0, 1, 2, 3].map(relax => ({ relax, from: pools }));
+  // With a "want", only colors that are different enough are useful, so levels 2 and 3 are skipped.
+  const steps = (want.temp || want.mood ? [0, 1] : [0, 1, 2, 3]).map(relax => ({ relax, from: pools }));
   if (leadOnly) steps.unshift({ relax: 0, from: pools.filter(m => m.mood === moods[0].mood) });
   for (const { relax, from } of steps) {
     let tries = 0;
@@ -423,7 +471,8 @@ function fillPalette(start, moods, blocked, leadOnly) {
         if (mainTone !== "bold" && offToneCount >= MAX_OFF_TONE) continue;
         tone = "bold";
       } else if (tone !== mainTone && offToneCount >= MAX_OFF_TONE) tone = mainTone;
-      const color = makeColor(fam.family, tone, familyRule(fam.family, blocked) === "dark", shade);
+      const darkOnly = familyRule(fam.family, blocked) === "dark" || (want.temp === "cool" && fam.family === "green");
+      const color = makeColor(fam.family, tone, darkOnly, shade);
       if (relax < 3 ? isRemoved(color) : session.removed.some(r => r.hex === color.hex)) continue;
       if (relax < 2 && chosen.some(c => !differentEnough(c.color, color))) continue;
 
@@ -460,24 +509,38 @@ function buildVersions(moods, blocked) {
 
 // Put a new color in one place of a version. The other colors stay as they are.
 function replaceColor(version, i, blocked) {
-  const { palette, moods, leadOnly } = version;
+  const { palette, moods } = version;
   if (palette[i].base) {
     palette[i] = { color: pickBase(moods, blocked, palette[i].color.tone), base: true, isNew: true };
     return;
   }
+  // First try to keep what the version promises: its own mood, and "warmer" or "cooler" if asked.
+  const mood = mustStay(version, palette[i]) && palette[i].mood, temp = comments.temp;
+  const wants = [mood && temp && { mood, temp }, mood && { mood }, temp && { temp }].filter(Boolean);
+  let found = null;
+  for (const want of wants) {
+    found = findColor(version, i, blocked, want);
+    if (found && found.score >= 1) break;
+  }
+  if (!found || found.score < 1) found = findColor(version, i, blocked);
+  if (found) palette[i] = { ...found.cand, isNew: true };
+}
+
+// The best new color for one place in a version, and how different it is from the others (1 = enough).
+function findColor({ palette, moods, leadOnly }, i, blocked, want) {
   const others = palette.filter((c, n) => n !== i);
   // Compare several colors and keep the one that is most different from the rest of the palette
   // (and from the removed colors, when the scene has almost nothing else to offer).
   let best = null, bestScore = -1;
-  for (let tries = 0; tries < 30 && bestScore < 1; tries++) {
-    const fresh = fillPalette(others, moods, blocked, leadOnly)[others.length];
+  for (let tries = 0; tries < (want ? 5 : 30) && bestScore < 1; tries++) {
+    const fresh = fillPalette(others, moods, blocked, leadOnly, want)[others.length];
     if (!fresh) break;
     const rivals = others.filter(c => !c.base).map(c => c.color);
     if (isRemoved(fresh.color)) rivals.push(...session.removed);
     const score = Math.min(1, ...rivals.map(r => difference(r, fresh.color)));
     if (score > bestScore) { best = fresh; bestScore = score; }
   }
-  if (best) palette[i] = { ...best, isNew: true };
+  return best && { cand: best, score: bestScore };
 }
 
 // Remove a color from every version. Returns false when the limit was reached.
@@ -493,6 +556,188 @@ function removeColor(versions, cand, blocked) {
 }
 
 // ---------- Showing it ----------
+
+// ---------- Build step 8, part 2: comments ----------
+
+const LOOK = { // word in feedback.csv -> what it changes, and its opposite
+  warm: ["temp", "warm", "cool"], cool: ["temp", "cool", "warm"],
+  dark: ["light", -1, 1], light: ["light", 1, -1],
+  soft: ["strength", -1, 1], bright: ["strength", 1, -1],
+};
+
+// Reads a comment. Gives the changes in look, the feelings to add, and whether it asked for less of a feeling.
+function readComment(text) {
+  let rest = text.toLowerCase();
+  const looks = new Map();
+  for (const row of data.feedback) {
+    const [what, value, opposite] = LOOK[row.change];
+    const words = [...list(row.english, ","), ...list(row.hebrew, "/")].sort((a, b) => b.length - a.length);
+    // "less dark", "too dark", "not so dark", "פחות כהה" and "כהה מדי" ask for the opposite.
+    const pattern = new RegExp("(?<=^|[^\\p{L}\\p{N}])((?:less|too|not|פחות|לא)\\s+(?:(?:so|too|as|that|very|כל\\s+כך)\\s+)?)?ה?(?:" +
+      words.join("|") + ")(\\s+(?:יותר\\s+)?מדי)?(?=$|[^\\p{L}\\p{N}])", "gu");
+    rest = rest.replace(pattern, (all, before, after) => {
+      looks.set(what, before || after ? opposite : value);
+      return ",";
+    });
+  }
+  // "less sad" cannot be done: a feeling can only be added.
+  let asksLess = false;
+  rest = rest.replace(/(?<=^|[^\p{L}])(?:(?:less|too|פחות)\s+\p{L}+|\p{L}+\s+(?:יותר\s+)?מדי(?!\p{L}))/gu, () => { asksLess = true; return ","; });
+  // "happier", "sadder", "calmer" -> also try "happy", "sad", "calm".
+  const extra = [...rest.matchAll(/\b([a-z]+?)(i?)er\b/g)].flatMap(([, stem, i]) =>
+    i ? [stem + "y"] : [stem, stem + "e", stem.replace(/(.)\1$/, "$1")]);
+  const full = [rest, ...extra].join(" , ");
+  const feelings = data.keywords.filter(k => k.type === "feeling").flatMap(k => {
+    const word = matchedForm(k, full);
+    return word ? k.moodList.map(mood => ({ mood, word })) : [];
+  });
+  return { looks, feelings, asksLess };
+}
+
+// The scene's moods, plus the feelings added by comments (as strong as the scene's strongest mood).
+function moodsWithComments(scene) {
+  const moods = findMoods(scene).map(m => ({ ...m, words: [...m.words] }));
+  const top = moods.length ? moods[0].score : 1;
+  for (const { mood, word } of comments.feelings) {
+    let m = moods.find(m => m.mood === mood);
+    if (!m) moods.push(m = { mood, score: 0, words: [] });
+    m.score += top;
+    if (!m.words.includes(word)) m.words.push(word);
+  }
+  return moods.sort((a, b) => b.score - a.score);
+}
+
+const countMood = (version, mood) => version.palette.filter(c => c.mood === mood).length;
+// A version keeps at least 2 colors of the mood it is named after, and of a feeling the user asked for.
+const mustStay = (version, cand) => countMood(version, cand.mood) <= MIN_LEAD_COLORS &&
+  ((version.leadOnly && cand.mood === version.moods[0].mood) || comments.feelings.some(f => f.mood === cand.mood));
+
+// "Warmer" / "cooler": swap the opposite colors first, then others, until 3 of the 4 have that temperature.
+// A color is only swapped for one that is different enough from the rest.
+function applyTemperature(version, blocked) {
+  const { palette } = version, temp = comments.temp;
+  if (!temp) return;
+  for (const swapNeutral of [false, true]) {
+    for (let i = 1; i < palette.length; i++) {
+      const now = temperatureOf(palette[i].color);
+      if (now === temp || (now === null) !== swapNeutral) continue;
+      if (swapNeutral && palette.filter(c => !c.base && temperatureOf(c.color) === temp).length >= 3) return;
+      const mood = mustStay(version, palette[i]) ? palette[i].mood : undefined;
+      const found = findColor(version, i, blocked, { temp, mood });
+      if (found && found.score >= 1) palette[i] = { ...found.cand, isNew: true };
+    }
+  }
+}
+
+// "More hopeful": bring in colors of that feeling, 2 at first and 1 more if it was already there.
+function applyFeeling(version, mood, blocked) {
+  const { palette } = version;
+  const had = countMood(version, mood);
+  const goal = Math.min(had < 2 ? 2 : had + 1, 4);
+  for (let i = palette.length - 1; i > 0 && countMood(version, mood) < goal; i--) {
+    if (palette[i].mood === mood || mustStay(version, palette[i])) continue;
+    let found = comments.temp && findColor(version, i, blocked, { mood, temp: comments.temp });
+    if (!found || found.score < 1) found = findColor(version, i, blocked, { mood });
+    if (found && found.score >= 1) palette[i] = { ...found.cand, isNew: true };
+  }
+}
+
+// Color names in a comment, e.g. "use red for love" (M16 in specs.md). A color is not added by name.
+const COLOR_NAMES = {
+  red: "red|אדום|אדומה", orange: "orange|כתום", yellow: "yellow|צהוב", green: "green|ירוק", blue: "blue|כחול",
+  purple: "purple|סגול", pink: "pink|ורוד", brown: "brown", grey: "gr[ea]y|אפור", white: "white|לבן", black: "black|שחור",
+};
+function namedColorText(text, feelings, blocked) {
+  const family = Object.keys(COLOR_NAMES).find(f =>
+    new RegExp(`(^|[^\\p{L}])(?:${COLOR_NAMES[f]})(?=$|[^\\p{L}])`, "u").test(text.toLowerCase()));
+  if (!family) return null;
+  const all = [...feelings.flatMap(({ mood }) => moodBlocks(mood).map(b => ({ ...b, mood }))), ...blocked];
+  const why = all.find(b => b.family === family && !b.rareOnly);
+  const name = family[0].toUpperCase() + family.slice(1);
+  return why ? `${name} stays out because it is too obvious ${why.mood ? `for ${why.mood}` : `with “${why.word}”`}.`
+    : "I can’t add a color by its name. Try a word like warmer, darker or softer.";
+}
+
+// Does what a comment asks. Returns { ok, text }: whether the palettes changed, and a message if needed.
+function applyComment(text, current) {
+  const { looks, feelings, asksLess } = readComment(text);
+  const named = !looks.size && namedColorText(text, feelings, current.blocked);
+  if (named) return { ok: false, text: named };
+  if (!looks.size && !feelings.length) {
+    return { ok: false, text: asksLess
+      ? "I can add a feeling, but not take one away. Try the feeling you want more of, or remove a color."
+      : "I didn't understand that. Try: warmer, cooler, darker, lighter, softer, brighter, or “more” with a feeling, like “more hopeful”." };
+  }
+  const notes = [];
+  let changed = false;
+  const look = () => current.versions.map(v => v.palette.map(c => c.color.hex).join()).join();
+  for (const v of current.versions) v.palette.forEach(c => { c.isNew = false; });
+
+  for (const { mood, word } of feelings) {
+    if (!familiesFor(mood, [...current.blocked, ...moodBlocks(mood)]).length) {
+      notes.push(`Every color for ${mood} is too obvious here, so I left it out.`);
+      continue;
+    }
+    const old = look();
+    comments.feelings.push({ mood, word });
+    current.moods = moodsWithComments(current.scene);
+    current.blocked = allBlocks(current.scene, current.moods);
+    for (const v of current.versions) {
+      const lead = v.moods[0].mood;
+      v.moods = v.leadOnly
+        ? [current.moods.find(m => m.mood === lead), ...current.moods.filter(m => m.mood !== lead)] : current.moods;
+      // The new feeling can make a color too obvious.
+      v.palette.forEach((c, i) => {
+        const rule = c.base ? "yes" : familyRule(c.color.family, current.blocked);
+        if (rule === "no" || (rule === "dark" && !c.color.darkOnly)) replaceColor(v, i, current.blocked);
+      });
+      applyFeeling(v, mood, current.blocked);
+    }
+    if (old !== look()) changed = true;
+    else notes.push(`I have no more colors for ${mood} that are different enough from these.`);
+  }
+
+  // Remember which colors were fine before, so only colors that a comment made too similar are swapped.
+  const clash = (v, i) => !v.palette[i].base && (isRemoved(v.palette[i].color) ||
+    v.palette.some((c, n) => n < i && !c.base && !differentEnough(c.color, v.palette[i].color)));
+  const before = current.versions.map(v => v.palette.map((c, i) => clash(v, i)));
+  let restyled = false;
+  for (const [what, value] of looks) {
+    if (what === "temp") { comments.temp = value; continue; }
+    const next = clamp(comments[what] + value, -MAX_STEPS, MAX_STEPS);
+    if (next === comments[what]) {
+      notes.push(`The colors are already as ${{ light: ["dark", "light"], strength: ["soft", "bright"] }[what][value > 0 ? 1 : 0]} as they can be.`);
+      continue;
+    }
+    comments[what] = next;
+    restyled = changed = true;
+  }
+  if (restyled) {
+    current.versions.forEach((v, n) => {
+      v.palette.forEach(c => restyle(c.color));
+      v.palette.forEach((c, i) => { if (!before[n][i] && clash(v, i)) replaceColor(v, i, current.blocked); });
+    });
+  }
+  if (looks.has("temp")) {
+    const old = look();
+    current.versions.forEach(v => applyTemperature(v, current.blocked));
+    const some = current.versions.some(v => v.palette.some(c => !c.base && temperatureOf(c.color) === comments.temp));
+    if (old !== look()) changed = true;
+    else notes.push(some ? `These are already the ${comments.temp === "warm" ? "warmest" : "coolest"} colors I have for this scene.`
+      : `My books give no ${comments.temp} colors for this scene.`);
+  }
+  return { ok: changed, text: notes.join(" ") };
+}
+
+// The comments that are active now, in words, e.g. "warmer, much darker, more hopeful".
+function commentsText() {
+  const step = (n, less, more) => n ? [(Math.abs(n) > 1 ? "much " : "") + (n < 0 ? less : more)] : [];
+  return [
+    ...(comments.temp ? [comments.temp === "warm" ? "warmer" : "cooler"] : []),
+    ...step(comments.light, "darker", "lighter"), ...step(comments.strength, "softer", "brighter"),
+    ...new Set(comments.feelings.map(f => `more ${f.mood}`)),
+  ].join(", ");
+}
 
 const $ = id => document.getElementById(id);
 
@@ -572,6 +817,7 @@ function render(moods, versions, blocked) {
   $("message").textContent = "";
   $("moods").textContent = "Moods found: " + moods.map(m => m.mood).join(", ");
   $("left-out").textContent = leftOutText(blocked);
+  $("changes").textContent = commentsText() ? `Your changes: ${commentsText()}.` : "";
   $("versions").replaceChildren(...versions.map((version, v) => {
     const box = el("section", "version");
     if (versions.length > 1) box.append(el("h2", "", `Version ${v + 1}: ${version.title}`));
@@ -654,17 +900,41 @@ function generate(event) {
   const scene = $("scene").value.trim();
   if (!scene) return showMessage("Describe your scene first.");
 
-  const moods = findMoods(scene);
+  if (scene !== session.scene) { // a new scene: 5 new removals, no comments
+    session.scene = scene;
+    session.count = 0;
+    comments = noComments();
+  }
+  const moods = moodsWithComments(scene);
   if (!moods.length) {
     return showMessage("I couldn't find a scene in that. Try describing the mood, the place or the time of day.");
   }
-  if (scene !== session.scene) { session.scene = scene; session.count = 0; } // a new scene: 5 new removals
   const blocked = allBlocks(scene, moods);
   const versions = buildVersions(moods, blocked);
   if (!versions.length) {
     return showMessage("Every color that fits this scene is on the too-obvious list. Try adding a mood, place or time of day.");
   }
+  versions.forEach(v => applyTemperature(v, blocked));
+  versions.forEach(v => v.palette.forEach(c => { c.isNew = false; }));
+  current = { scene, moods, blocked, versions };
+  $("comment").value = "";
+  $("comment-message").textContent = "";
   render(moods, versions, blocked);
+}
+
+// What is on the screen now.
+let current = null;
+
+function comment(event) {
+  event.preventDefault();
+  const text = $("comment").value.trim();
+  if (!text || !current) return;
+  const result = applyComment(text, current);
+  $("comment-message").textContent = result.text;
+  if (!result.ok) return;
+  $("comment").value = "";
+  render(current.moods, current.versions, current.blocked);
+  $("result").scrollIntoView({ block: "start" }); // show the changed palettes, above the box
 }
 
 // A different example scene in the empty box on every visit (approved by the site owner),
@@ -694,6 +964,7 @@ loadData()
     $("generate").disabled = false;
     $("generate").textContent = "Generate palette";
     $("scene-form").addEventListener("submit", generate);
+    $("comment-form").addEventListener("submit", comment);
     // Enter makes the palette; Shift+Enter still starts a new line (approved by the site owner).
     $("scene").addEventListener("keydown", event => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {

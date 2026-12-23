@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Symbolic Palette</title>
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
   <main class="page">
@@ -25,10 +25,21 @@
     <section id="result" class="result" hidden>
       <p id="moods" class="moods"></p>
       <p id="left-out" class="left-out"></p>
+      <p id="changes" class="changes"></p>
       <div id="versions" class="versions"></div>
+
+      <form id="comment-form" class="comment-form">
+        <label for="comment">What would you change?</label>
+        <div class="comment-row">
+          <input id="comment" type="text" autocomplete="off" placeholder="warmer">
+          <button type="submit">Change</button>
+        </div>
+        <p class="hint">Try: warmer, cooler, darker, lighter, softer, brighter, or “more” with a feeling, like “more hopeful”.</p>
+        <p id="comment-message" class="comment-message" role="status" aria-live="polite"></p>
+      </form>
     </section>
   </main>
 
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

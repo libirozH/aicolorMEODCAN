@@ -168,3 +168,25 @@ button.copy:hover { border-color: var(--accent); color: var(--ink); }
 /* The message next to a color after 5 removals. */
 .limit-note { margin: 6px 0 0; font-size: 0.9rem; color: #8A3B2E; }
 .limit-note:empty { display: none; }
+
+/* The comment box under the palettes. */
+.changes { margin: 0 0 16px; font-weight: 600; }
+.changes:empty { display: none; }
+.comment-form { margin-top: 32px; }
+.comment-form label { display: block; font-weight: 600; margin-bottom: 6px; }
+.comment-row { display: flex; gap: 10px; }
+.comment-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.comment-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.comment-row button { margin: 0; }
+.hint { margin: 8px 0 0; font-size: 0.9rem; color: var(--ink-soft); }
+.comment-message { margin: 8px 0 0; color: #8A3B2E; }
+.comment-message:empty { display: none; }
