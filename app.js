@@ -151,7 +151,7 @@ async function loadData() {
       let word = form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       if (hebrew) {
         word = word.replace(/ (\S+)$/, " ה?$1")        // "the" may stand before a phrase's last word
-          .replace(/^חסר /, "(?:חסר|חוסר) ");
+          .replace(/^(?:חסר|בלי|ללא) /, "(?:חסר|חוסר|בלי|ללא) ");
       }
       return new RegExp(
         `(^|[^\\p{L}\\p{N}])(${hebrew ? HEBREW_PREFIX : ""})${word}(?=$|[^\\p{L}\\p{N}])`, "gu");
@@ -169,9 +169,9 @@ const NOT_A_PREFIX = new Set(("מים שמים שים מהר לחם כאב כב�
   "מעיר שעיר שיער מלבד בלבד מאומץ משמש לשמש מחבר לחבר מרוח כתם בתם מצח שחום שחוף מקיץ מעצב לעצב שזר שאב למסור").split(" "));
 const NOT_A_PHRASE = /בדרך כלל/g; // "usually", not "on the road"
 
-// "חסר" and "חוסר" always mean "without" (approved by the site owner, 2026-12-23): the word
+// "חסר", "חוסר", "בלי" and "ללא" always mean "without" (approved by the site owner, 2026-12-23): the word
 // after them is not counted, so "חסר תקווה" is no hope, not hope.
-const WITHOUT_BEFORE = new RegExp(`(?:^|[^\\p{L}\\p{N}])${HEBREW_PREFIX}(?:חסרת|חסרי|חסרות|חסר|חוסר)\\s+$`, "u");
+const WITHOUT_BEFORE = new RegExp(`(?:^|[^\\p{L}\\p{N}])${HEBREW_PREFIX}(?:חסרת|חסרי|חסרות|חסר|חוסר|בלי|ללא)\\s+$`, "u");
 
 // True when the prefix is real: the word is not an everyday word or another word on the list.
 function realPrefix(prefix, form) {
