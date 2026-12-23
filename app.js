@@ -152,6 +152,8 @@ async function loadData() {
       if (hebrew) {
         word = word.replace(/ (\S+)$/, " ה?$1")        // "the" may stand before a phrase's last word
           .replace(/^(?:חסר|בלי|ללא) /, "(?:חסר|חוסר|בלי|ללא) ");
+      } else if (NO_WORDS[form]) {
+        word = `(?:${word}|${ENGLISH_WITHOUT}${NO_WORDS[form]})`; // "no hope" is read as "hopeless"
       }
       return new RegExp(
         `(^|[^\\p{L}\\p{N}])(${hebrew ? HEBREW_PREFIX : ""})${word}(?=$|[^\\p{L}\\p{N}])`, "gu");
@@ -168,6 +170,11 @@ const HEBREW_PREFIX = "ו?(?:לכש|כש|מש|ש)?(?:מה|[בלכמה])?";
 const NOT_A_PREFIX = new Set(("מים שמים שים מהר לחם כאב כבר שבר בקר שקר מגן מעבר לעבר בקרב לקרב מקרב מקור מערב " +
   "מעיר שעיר שיער מלבד בלבד מאומץ משמש לשמש מחבר לחבר מרוח כתם בתם מצח שחום שחוף מקיץ מעצב לעצב שזר שאב למסור").split(" "));
 const NOT_A_PHRASE = /בדרך כלל/g; // "usually", not "on the road"
+
+// "no" and "without" do the same in English, also with a small word between: "without any hope".
+const ENGLISH_WITHOUT = "(?:no|without)\\s+(?:(?:a|an|any|the|more)\\s+)?";
+const NO_WORDS = { hopeless: "hope", fearless: "fear", meaningless: "meaning", friendless: "friends?", restless: "rest" };
+const ENGLISH_WITHOUT_BEFORE = new RegExp(`(?:^|[^\\p{L}\\p{N}])${ENGLISH_WITHOUT}$`, "u");
 
 // "חסר", "חוסר", "בלי" and "ללא" always mean "without" (approved by the site owner, 2026-12-23): the word
 // after them is not counted, so "חסר תקווה" is no hope, not hope.
@@ -187,7 +194,8 @@ function realPrefix(prefix, form) {
 function placesOf(k, n, text) {
   return [...text.matchAll(k.patterns[n])]
     .map(m => ({ prefix: m[2], start: m.index + m[1].length, end: m.index + m[0].length }))
-    .filter(p => realPrefix(p.prefix, k.forms[n]) && !WITHOUT_BEFORE.test(text.slice(0, p.start)));
+    .filter(p => realPrefix(p.prefix, k.forms[n]) && !WITHOUT_BEFORE.test(text.slice(0, p.start))
+      && !ENGLISH_WITHOUT_BEFORE.test(text.slice(0, p.start)));
 }
 
 // Hebrew phrases found in the text. A phrase counts as one thing (approved by the site owner,
