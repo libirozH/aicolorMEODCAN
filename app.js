@@ -969,6 +969,28 @@ function pickExample() {
 }
 pickExample();
 
+// A picture under the name, a different one on every visit (asked by the site owner, 2026-12-23).
+// The list is in database/pictures.csv and the files are in the "pictures" folder.
+async function showPicture() {
+  const response = await fetch("database/pictures.csv");
+  if (!response.ok) return;
+  const pictures = parseCSV(await response.text());
+  let last = null;
+  try { last = localStorage.getItem("lastPicture"); } catch { /* storage off: just pick */ }
+  const others = pictures.filter(p => p.file !== last);
+  const options = others.length ? others : pictures;
+  if (!options.length) return;
+  const picture = options[Math.floor(Math.random() * options.length)];
+  try { localStorage.setItem("lastPicture", picture.file); } catch { /* ignore */ }
+  const img = $("picture");
+  img.alt = picture.description;
+  img.style.objectPosition = picture.focus || "50% 50%";
+  img.addEventListener("load", () => img.classList.add("ready"));
+  img.addEventListener("error", () => { img.hidden = true; });
+  img.src = "pictures/" + encodeURIComponent(picture.file);
+}
+showPicture().catch(() => { $("picture").hidden = true; });
+
 loadData()
   .then(() => {
     $("generate").disabled = false;

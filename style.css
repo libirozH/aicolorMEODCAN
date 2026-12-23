@@ -190,3 +190,18 @@ button.copy:hover { border-color: var(--accent); color: var(--ink); }
 .hint { margin: 8px 0 0; font-size: 0.9rem; color: var(--ink-soft); }
 .comment-message { margin: 8px 0 0; color: #8A3B2E; }
 .comment-message:empty { display: none; }
+
+/* The picture under the name. The space is kept while it loads, so nothing jumps. */
+.picture {
+  display: block;
+  width: min(320px, 80%);
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  margin: 16px auto 20px;
+  border-radius: 12px;
+  background: var(--line);
+  opacity: 0.4;
+  transition: opacity 0.3s;
+}
+.picture.ready { opacity: 1; }
+.picture[hidden] { display: none; }
