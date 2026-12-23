@@ -116,7 +116,9 @@ function restyle(color) {
   let s = s0, l = l0;
   if (limits) {
     const top = color.darkOnly ? DARK_ONLY_L[1] : limits[1];
-    l = clamp(l0 + comments.light * 12, Math.min(limits[0], l0), Math.max(top, l0));
+    // A yellow that must stay bright is not darkened into mustard.
+    const low = family === "yellow" && ALWAYS_BOLD.includes(shade) ? 48 : limits[0];
+    l = clamp(l0 + comments.light * 12, Math.min(low, l0), Math.max(top, l0));
     if (family !== "grey") {
       // Shades that only have their meaning when they are strong are never softened much.
       const lowest = ALWAYS_BOLD.includes(shade) ? 60 : 12;
@@ -388,6 +390,14 @@ function ruleMeanings(mood, family) {
   return rulesFor(mood, family).map(r => ({ text: r.rule, source: r.source, general: true }));
 }
 
+// The special shade a meaning needs. Cheerful, serene yellow (joy, calm) is only the "pure, bright" one;
+// dirty yellow means shame (Goethe p. 307-308; approved by the site owner, 2026-12-23).
+function shadeFor(mood, family) {
+  if (family === "yellow" && data.feelings.some(f => f["color family"] === "yellow" &&
+    f["which version"] === "pure, bright" && list(f.moods, ";").includes(mood))) return "bright";
+  return (rulesFor(mood, family)[0] || {}).shade || "";
+}
+
 function meaningsFor(mood, family) {
   for (const find of [bookMeanings, articleMeanings, ruleMeanings]) {
     const found = find(mood, family);
@@ -465,7 +475,7 @@ function fillPalette(start, moods, blocked, leadOnly, want = {}) {
       const fam = fams[Math.floor(Math.random() * fams.length)];
 
       // The mood's own tone; a second off-tone color is pulled back to the main tone.
-      const shade = (rulesFor(pick.mood, fam.family)[0] || {}).shade || "";
+      const shade = shadeFor(pick.mood, fam.family);
       let tone = TONE[pick.mood] || mainTone;
       if (ALWAYS_BOLD.includes(shade)) {
         if (mainTone !== "bold" && offToneCount >= MAX_OFF_TONE) continue;
