@@ -25,6 +25,8 @@ const MAX_OFF_TONE = 1;
 // Black, white and grey sit in the middle of the wheel (no or almost no color).
 const WHEEL = {
   red:    { hue: [350, 370], bold: { s: [60, 85], l: [30, 50] }, dull: { s: [18, 35], l: [28, 50] } },
+  // Deep purplish red (Goethe p. 313, for anger). It is always dark and follows red's cliché rule.
+  "purplish red": { hue: [318, 335], bold: { s: [60, 85], l: [15, 28] }, dull: { s: [18, 35], l: [15, 28] } },
   orange: { hue: [18, 35],   bold: { s: [70, 90], l: [45, 58] }, dull: { s: [20, 38], l: [38, 58] } },
   yellow: { hue: [42, 56],   bold: { s: [75, 95], l: [50, 62] }, dull: { s: [18, 35], l: [45, 65] } },
   green:  { hue: [80, 160],  bold: { s: [40, 70], l: [28, 48] }, dull: { s: [12, 28], l: [30, 50] } },
@@ -36,8 +38,11 @@ const WHEEL = {
   white:  { hue: [30, 60],   bold: { s: [0, 30],  l: [94, 98] }, dull: { s: [8, 25],  l: [84, 91] } },
   black:  { hue: [0, 360],   bold: { s: [0, 10],  l: [5, 12] },  dull: { s: [0, 8],   l: [10, 18] } },
 };
-// The cool, purplish side of red, used when a general color rule asks for it (rules.csv, "cool").
-const COOL_RED_HUE = [335, 350];
+// Special shades a general color rule can ask for (the "shade" column in rules.csv):
+// the cool, purplish side of red, and the golden side of yellow.
+const SHADE_HUES = { cool: [335, 350], golden: [42, 48] };
+// These shades only have their meaning when they are clear and strong, never dull.
+const ALWAYS_BOLD = ["bright", "golden"];
 const FAMILIES = Object.keys(WHEEL);
 // "Rare only" in obvious.csv (e.g. red for anger) = only dark shades of that family.
 const DARK_ONLY_L = [15, 28];
@@ -76,9 +81,9 @@ function shadeName(family, tone, l) {
 }
 
 // Pick one point on the wheel inside a family's slice.
-function makeColor(family, tone, darkOnly, cool = false) {
+function makeColor(family, tone, darkOnly, shade = "") {
   const area = WHEEL[family][tone];
-  const h = between(cool ? COOL_RED_HUE : WHEEL[family].hue) % 360, s = between(area.s);
+  const h = between(SHADE_HUES[shade] || WHEEL[family].hue) % 360, s = between(area.s);
   const l = darkOnly ? between(DARK_ONLY_L) : between(area.l);
   return { family, tone, darkOnly, h, s, l, hex: hslToHex(h, s, l), name: shadeName(family, tone, l) };
 }
@@ -210,7 +215,8 @@ function allBlocks(scene, moods) {
 
 // "no" = family blocked, "dark" = only dark shades allowed ("rare only"), "yes" = free.
 function familyRule(family, blocked) {
-  const rules = blocked.filter(b => b.family === family);
+  const listed = family === "purplish red" ? "red" : family;
+  const rules = blocked.filter(b => b.family === listed);
   if (!rules.length) return "yes";
   return rules.every(b => b.rareOnly) ? "dark" : "no";
 }
@@ -305,10 +311,13 @@ function buildPalette(moods, blocked, leadOnly = false) {
       const fam = fams[Math.floor(Math.random() * fams.length)];
 
       // The mood's own tone; a second off-tone color is pulled back to the main tone.
+      const shade = (rulesFor(pick.mood, fam.family)[0] || {}).shade || "";
       let tone = TONE[pick.mood] || mainTone;
-      if (tone !== mainTone && offToneCount >= MAX_OFF_TONE) tone = mainTone;
-      const color = makeColor(fam.family, tone, familyRule(fam.family, blocked) === "dark",
-        rulesFor(pick.mood, fam.family).some(r => r.shade === "cool"));
+      if (ALWAYS_BOLD.includes(shade)) {
+        if (mainTone !== "bold" && offToneCount >= MAX_OFF_TONE) continue;
+        tone = "bold";
+      } else if (tone !== mainTone && offToneCount >= MAX_OFF_TONE) tone = mainTone;
+      const color = makeColor(fam.family, tone, familyRule(fam.family, blocked) === "dark", shade);
       if (relax < 2 && chosen.some(c => !differentEnough(c.color, color))) continue;
 
       chosen.push({ color, mood: pick.mood, sourced: fam.sourced, words: pick.words });
