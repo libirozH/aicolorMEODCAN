@@ -151,7 +151,7 @@ async function loadData() {
       let word = form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       if (hebrew) {
         word = word.replace(/ (\S+)$/, " ה?$1")        // "the" may stand before a phrase's last word
-          .replace(/^(?:חסר|בלי|ללא) /, "(?:חסר|חוסר|בלי|ללא) ");
+          .replace(/^(?:חסר|בלי|ללא) /, `(?:חסר|חוסר|${HEBREW_NO}) `);
       } else if (NO_WORDS[form]) {
         word = `(?:${word}|${ENGLISH_WITHOUT}${NO_WORDS[form]})`; // "no hope" is read as "hopeless"
       }
@@ -176,9 +176,12 @@ const ENGLISH_WITHOUT = "(?:no|without)\\s+(?:(?:a|an|any|the|more)\\s+)?";
 const NO_WORDS = { hopeless: "hope", fearless: "fear", meaningless: "meaning", friendless: "friends?", restless: "rest" };
 const ENGLISH_WITHOUT_BEFORE = new RegExp(`(?:^|[^\\p{L}\\p{N}])${ENGLISH_WITHOUT}$`, "u");
 
-// "חסר", "חוסר", "בלי" and "ללא" always mean "without" (approved by the site owner, 2026-12-23): the word
+// Small words may stand after "אין", "בלי" and "ללא": "אין לה תקווה", "בלי שום תקווה".
+const HEBREW_NO = "(?:בלי|ללא)(?:\\s+שום)?|אין(?:\\s+(?:לי|לך|לו|לה|לנו|לכם|לכן|להם|להן|כאן|פה|שם|שום|יותר|עוד)){0,2}";
+
+// "חסר", "חוסר", "בלי", "ללא" and "אין" always mean "without" (approved by the site owner, 2026-12-23): the word
 // after them is not counted, so "חסר תקווה" is no hope, not hope.
-const WITHOUT_BEFORE = new RegExp(`(?:^|[^\\p{L}\\p{N}])${HEBREW_PREFIX}(?:חסרת|חסרי|חסרות|חסר|חוסר|בלי|ללא)\\s+$`, "u");
+const WITHOUT_BEFORE = new RegExp(`(?:^|[^\\p{L}\\p{N}])${HEBREW_PREFIX}(?:חסרת|חסרי|חסרות|חסר|חוסר|${HEBREW_NO})\\s+$`, "u");
 
 // "not" (also "isn't", "don't"...) and "לא" cancel the next word too (approved by the site owner,
 // 2026-12-23). Small words may stand between: "not very happy", "לא כל כך שמח".
