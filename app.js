@@ -180,6 +180,12 @@ const ENGLISH_WITHOUT_BEFORE = new RegExp(`(?:^|[^\\p{L}\\p{N}])${ENGLISH_WITHOU
 // after them is not counted, so "חסר תקווה" is no hope, not hope.
 const WITHOUT_BEFORE = new RegExp(`(?:^|[^\\p{L}\\p{N}])${HEBREW_PREFIX}(?:חסרת|חסרי|חסרות|חסר|חוסר|בלי|ללא)\\s+$`, "u");
 
+// "not" (also "isn't", "don't"...) and "לא" cancel the next word too (approved by the site owner,
+// 2026-12-23). Small words may stand between: "not very happy", "לא כל כך שמח".
+const NOT_BEFORE = new RegExp("(?:^|[^\\p{L}\\p{N}])(?:" +
+  "(?:not|cannot|\\p{L}+n['’]t)\\s+(?:(?:a|an|the|any|at|in|be|being|feel|feeling|very|really|so|that|too)\\s+){0,2}|" +
+  HEBREW_PREFIX + "לא\\s+(?:(?:כל\\s+כך|ממש|מאוד|באמת|היה|הייתה|היתה|היו|מרגיש|מרגישה|מרגישים)\\s+){0,2})$", "u");
+
 // True when the prefix is real: the word is not an everyday word or another word on the list.
 function realPrefix(prefix, form) {
   for (let i = 0; i < prefix.length; i++) {
@@ -195,7 +201,8 @@ function placesOf(k, n, text) {
   return [...text.matchAll(k.patterns[n])]
     .map(m => ({ prefix: m[2], start: m.index + m[1].length, end: m.index + m[0].length }))
     .filter(p => realPrefix(p.prefix, k.forms[n]) && !WITHOUT_BEFORE.test(text.slice(0, p.start))
-      && !ENGLISH_WITHOUT_BEFORE.test(text.slice(0, p.start)));
+      && !ENGLISH_WITHOUT_BEFORE.test(text.slice(0, p.start))
+      && !NOT_BEFORE.test(text.slice(0, p.start)));
 }
 
 // Hebrew phrases found in the text. A phrase counts as one thing (approved by the site owner,
