@@ -1,0 +1,95 @@
+# Progress: what we built, what was decided, what is left
+
+Last updated: 2026-12-23. Live version: **v=23** (https://libirozh.github.io/aicolorMEODCAN/).
+Where this file and `specs.md` disagree, this file is newer.
+
+## Build steps
+| Step | What | State |
+|---|---|---|
+| 1 | Database | Done |
+| 2 | Simplest page | Done |
+| 3 | Leave out obvious colors, "Why it fits", one base color | Done |
+| 4 | Film references in words | Done |
+| 5 | Copy button for every color code | Done (a real paste by a person is not confirmed) |
+| 6 | Line drawing colored with the palette | Skipped for now. Needs the owner's own line drawing |
+| 7 | Up to 3 versions | Done |
+| 8.1 | Remove button | Done |
+| 8.2 | Comment box | Done |
+| 8.3 | "Deeper meaning" button | **Paused.** Nothing built. The list below waits for a yes |
+| 9, 10 | More drawings, image upload | Not started |
+| 11 | Hebrew input | Done |
+| 12 | Grow the word list | Ongoing |
+| 13 | Go through the full test list in `specs.md` | Not started |
+| Extra | Small film picture under the name, different on every refresh | Done |
+
+## How the site works now
+- Words in the scene -> feelings (`keywords.csv`) -> colors with a meaning in a book (`feelings.csv`), in the film article (`references.csv`, for mystery), or from a general color rule (`rules.csv`).
+- Obvious colors are left out (`obvious.csv`). "Rare only" means only dark shades.
+- Colors are picked from a hidden color wheel. A palette has 5 colors: 1 base color and 4 with a meaning. No two similar shades, unless the scene has nothing else to offer.
+- Up to 3 versions: the strongest feelings lead one each, the last is a mix.
+- Enter makes the palette, Shift+Enter starts a new line. An empty box uses the example scene shown in it.
+
+### Hebrew and "no" words
+- Female and plural forms are in the list. Small letters at the start (ו ה ב ל מ כ ש) are understood, with a list of words that only look like that (לחם, כאב, מים...).
+- ה before the last word of a phrase works (בית החולים). A phrase counts as one thing, so a hospital is not also a home.
+- חסר, חוסר, בלי, ללא, אין, "no" and "without" mean without: the next word is not counted. "No hope" is read as hopeless.
+- לא and "not" cancel the next word. The site never guesses the opposite.
+- Removed from the list because of a second meaning: אבל, ישן. Changed: עבר -> העבר, מדבר -> במדבר / המדבר / לב המדבר.
+
+### Remove button
+- A new color always takes the place of the removed one, so the palette stays at 5 (this replaces "minimum 3" in `specs.md`).
+- Almost the same color in another version changes too. New colors are marked "new".
+- 5 removals for each scene. A removed color does not come back until the page is closed.
+
+### Comment box (`feedback.csv`)
+- warmer, cooler, darker, lighter, softer, brighter, and "more" with a feeling, in English and Hebrew. "Too dark" and "less dark" do the opposite.
+- Comments add up, change all versions, and start again with a new scene. Obvious colors stay out, and the site explains why.
+- A feeling can be added, not taken away.
+- Sources: yellow is warm (Goethe p. 307), blue is cold (Goethe p. 311), both seen on the page. Orange and red warm, violet and deep green cold (Chevreul p. xxxiii), read only as the scan's text. Pink and brown as warm colors are our own idea.
+
+### Yellow
+- For happy and calm scenes yellow is always bright, because Goethe gives that meaning only to bright yellow (p. 307). Dirty yellow is shame (p. 308).
+
+### Pictures
+- The files are in `pictures/`, the list is `database/pictures.csv` (file, description, focus). To add one, add the file and a row.
+- They are film pictures that belong to the studios. The owner decided to use them, knowing this. It replaces the "no film images" rule in `specs.md` for this picture only.
+
+## Rules for the work
+- Every change is explained and needs a yes before it is made, and another yes before it goes online.
+- Color meanings come only from the books, with a page number. An idea reasoned from a book rule is fine, but it must say which part is the book and which part is the idea.
+- Book files are never uploaded.
+- When `app.js`, `style.css` or `index.html` change, raise the `?v=` number in `index.html` (next: 24).
+
+## Waiting for a yes: "Deeper meaning"
+A button that uses the color people do not expect for a feeling. The links are from the books; which color counts as surprising is our own idea.
+
+| Feeling | Color | Book |
+|---|---|---|
+| love | green; orange | Heather p. 179; Portal S3 p. 17-18 |
+| anger | black | Heather p. 210 |
+| joy | white | Portal S1 p. 17 |
+| hope | grey | Heather p. 182 |
+| grief | green | Heather p. 179 |
+| loneliness | green | Heather p. 165, 180 |
+| fear, danger | green | Heather p. 173 |
+| guilt | dirty yellow | Goethe p. 308 |
+| emptiness | yellow | Goethe p. 343 |
+| wonder | red | Goethe p. 315 |
+| power | blue | Heather p. 180 |
+| innocence | blue | Heather p. 165 |
+| decay | yellow (sickness) | Heather p. 172 |
+
+No surprising color yet: longing, nostalgia, comfort, mystery, desire, calm, tension.
+
+## Known small problems
+- One-word scenes like "angry" often give similar shades, because the books give few colors for them. After a few removals or comments this can happen in longer scenes too.
+- "Scary" and "joyful" are missing from the word list.
+- "No train station" still counts "station" (rare).
+- "Why it fits" can show the word from the list (חסר תקווה) and not the exact word typed (בלי תקווה).
+- Shame yellow can still come out bright, and other meanings that belong to one special shade (golden yellow for love, light lilac for tension, deep red for power) are not checked yet.
+
+## Ideas for later (ask first)
+- More books: Kandinsky, Itten, the full Bellantoni (its index of feelings starts on p. 231).
+- A check that a bright color fits the rest of the palette.
+- Albers' rule about amounts of color (p. 43), when there is a drawing.
+- References from art and more animation.
