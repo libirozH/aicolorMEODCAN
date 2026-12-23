@@ -146,15 +146,69 @@ async function loadData() {
   data.keywords.forEach(k => {
     k.englishForms = list(k.english, ",");
     k.forms = [...k.englishForms, ...list(k.hebrew, "/")];
-    k.patterns = k.forms.map(form => new RegExp(
-      `(^|[^\\p{L}\\p{N}])${form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[^\\p{L}\\p{N}])`, "u"));
+    k.patterns = k.forms.map(form => {
+      const hebrew = /^[א-ת]/.test(form);
+      let word = form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (hebrew) {
+        word = word.replace(/ (\S+)$/, " ה?$1")        // "the" may stand before a phrase's last word
+          .replace(/^חסר /, "(?:חסר|חוסר) ");
+      }
+      return new RegExp(
+        `(^|[^\\p{L}\\p{N}])(${hebrew ? HEBREW_PREFIX : ""})${word}(?=$|[^\\p{L}\\p{N}])`, "gu");
+    });
     k.moodList = list(k.moods, ";");
   });
+  data.allForms = new Set(data.keywords.flatMap(k => k.forms));
+}
+
+// Hebrew joins small words to the start of a word (and, the, in, to, from, like, that),
+// so "בגשם" is understood as "גשם" (approved by the site owner, 2026-12-23).
+const HEBREW_PREFIX = "ו?(?:לכש|כש|מש|ש)?(?:מה|[בלכמה])?";
+// Everyday words that only look like a small letter + a word from the list, e.g. "לחם" (bread).
+const NOT_A_PREFIX = new Set(("מים שמים שים מהר לחם כאב כבר שבר בקר שקר מגן מעבר לעבר בקרב לקרב מקרב מקור מערב " +
+  "מעיר שעיר שיער מלבד בלבד מאומץ משמש לשמש מחבר לחבר מרוח כתם בתם מצח שחום שחוף מקיץ מעצב לעצב שזר שאב למסור").split(" "));
+const NOT_A_PHRASE = /בדרך כלל/g; // "usually", not "on the road"
+
+// "חסר" and "חוסר" always mean "without" (approved by the site owner, 2026-12-23): the word
+// after them is not counted, so "חסר תקווה" is no hope, not hope.
+const WITHOUT_BEFORE = new RegExp(`(?:^|[^\\p{L}\\p{N}])${HEBREW_PREFIX}(?:חסרת|חסרי|חסרות|חסר|חוסר)\\s+$`, "u");
+
+// True when the prefix is real: the word is not an everyday word or another word on the list.
+function realPrefix(prefix, form) {
+  for (let i = 0; i < prefix.length; i++) {
+    if (prefix.slice(i - 1, i + 1) === "כש" && i > 0) continue; // "כש" (when) stays in one piece
+    const word = prefix.slice(i) + form;
+    if (NOT_A_PREFIX.has(word) || data.allForms.has(word)) return false;
+  }
+  return true;
+}
+
+// Every place in the text where form number n of a keyword really appears, as [start, end].
+function placesOf(k, n, text) {
+  return [...text.matchAll(k.patterns[n])]
+    .map(m => ({ prefix: m[2], start: m.index + m[1].length, end: m.index + m[0].length }))
+    .filter(p => realPrefix(p.prefix, k.forms[n]) && !WITHOUT_BEFORE.test(text.slice(0, p.start)));
+}
+
+// Hebrew phrases found in the text. A phrase counts as one thing (approved by the site owner,
+// 2026-12-23): in "בית החולים" (hospital) the word "בית" is not also counted as home.
+let phraseCache = { text: null, places: [] };
+function phrasePlaces(text) {
+  if (phraseCache.text !== text) {
+    const places = data.keywords.flatMap(k => k.forms.flatMap((form, n) =>
+      /^[א-ת].* /.test(form) ? placesOf(k, n, text) : []));
+    phraseCache = { text, places };
+  }
+  return phraseCache.places;
 }
 
 // The written form of a keyword that appears in the scene, or null.
 function matchedForm(k, text) {
-  const i = k.patterns.findIndex(p => p.test(text));
+  const clean = text.replace(NOT_A_PHRASE, " ");
+  const phrases = phrasePlaces(clean);
+  const insidePhrase = p => phrases.some(q =>
+    q.start <= p.start && q.end >= p.end && q.end - q.start > p.end - p.start);
+  const i = k.forms.findIndex((form, n) => placesOf(k, n, clean).some(p => !insidePhrase(p)));
   return i === -1 ? null : k.forms[i];
 }
 
