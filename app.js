@@ -91,20 +91,39 @@ function makeColor(family, tone, darkOnly, shade = "") {
 function makeBase(area, tone) {
   const s = tone === "dull" ? Math.min(...area.s) + 0.4 * (between(area.s) - Math.min(...area.s)) : between(area.s);
   const h = between(area.hue) % 360, l = between(area.l);
-  return { family: area.family, tone, h, s, l, hex: hslToHex(h, s, l), name: area.name };
+  return { family: area.family, tone, h, s, l, hex: hslToHex(h, s, l), name: area.name, area: area.name };
 }
 
 // Two colors are different enough (approved by the site owner) when they are at least
 // 30 degrees apart on the wheel, or one is clearly lighter or darker (25 points).
 // Black, white and grey (no color) always count as different from a colored shade.
+const hueGap = (a, b) => { const gap = Math.abs(a.h - b.h) % 360; return Math.min(gap, 360 - gap); };
 const MIN_HUE_GAP = 30, MIN_LIGHT_GAP = 25;
 const isNeutral = c => ["black", "white", "grey"].includes(c.family) || c.s < 10;
 function differentEnough(a, b) {
   if (Math.abs(a.l - b.l) >= MIN_LIGHT_GAP) return true;
   if (isNeutral(a) || isNeutral(b)) return !(isNeutral(a) && isNeutral(b));
-  const gap = Math.abs(a.h - b.h) % 360;
-  return Math.min(gap, 360 - gap) >= MIN_HUE_GAP;
+  return hueGap(a, b) >= MIN_HUE_GAP;
 }
+
+// How different two colors are: 1 or more is different enough, 0 is the same.
+function difference(a, b) {
+  if (differentEnough(a, b)) return 1;
+  const light = Math.abs(a.l - b.l) / MIN_LIGHT_GAP;
+  return isNeutral(a) || isNeutral(b) ? light : Math.max(light, hueGap(a, b) / MIN_HUE_GAP);
+}
+
+// ---------- Build step 8, part 1: removed colors ----------
+// Kept only until the page is closed. A removed color is not offered again, in any version.
+const MAX_REMOVALS = 5; // for one scene
+const session = { removed: [], count: 0, scene: "" };
+
+// Looks almost the same as the other color.
+const nearlySame = (a, b) => Math.abs(a.l - b.l) < 6 && (isNeutral(a) ? isNeutral(b) : !isNeutral(b) && hueGap(a, b) < 10);
+// A removed color takes the similar shades of its own family with it.
+const isRemoved = (color, removed = session.removed) => removed.some(r => nearlySame(r, color) ||
+  (r.family === color.family && !r.area && !color.area && !differentEnough(r, color)) ||
+  (r.area && r.area === color.area));
 
 const data = { feelings: [], keywords: [], references: [], obvious: [], rules: [] };
 
@@ -349,8 +368,14 @@ function familiesFor(mood, blocked) {
 // The base color: prefer one that isn't blocked. Its softness follows the main mood.
 function pickBase(moods, blocked, tone) {
   const free = BASE_AREAS.filter(a => familyRule(a.family, blocked) === "yes");
-  const pool = free.length ? free : BASE_AREAS;
-  return makeBase(pool[Math.floor(Math.random() * pool.length)], tone);
+  const kept = areas => areas.filter(a => !session.removed.some(r => r.area === a.name));
+  const pool = [kept(free), kept(BASE_AREAS), free, BASE_AREAS].find(areas => areas.length);
+  let color;
+  for (let tries = 0; tries < 30; tries++) {
+    color = makeBase(pool[Math.floor(Math.random() * pool.length)], tone);
+    if (!isRemoved(color)) break;
+  }
+  return color;
 }
 
 // The base color comes first. Each other slot picks a mood (stronger moods are picked
@@ -360,17 +385,26 @@ function pickBase(moods, blocked, tone) {
 function buildPalette(moods, blocked, leadOnly = false) {
   const mainTone = TONE[moods[0].mood] || moods.map(m => TONE[m.mood]).find(Boolean) ||
     (Math.random() < 0.5 ? "bold" : "dull");
+  return fillPalette([{ color: pickBase(moods, blocked, mainTone), base: true }], moods, blocked, leadOnly);
+}
+
+// Adds colors to a palette until it is full. The first color is the base, and it carries the palette's tone.
+function fillPalette(start, moods, blocked, leadOnly) {
+  const chosen = [...start], perFamily = {};
+  const mainTone = chosen[0].color.tone;
   const pools = moods
     .map(m => ({ ...m, fams: familiesFor(m.mood, blocked) }))
     .filter(m => m.fams.length);
 
-  const chosen = [], perFamily = {};
   let offToneCount = 0;
-  const base = pickBase(moods, blocked, mainTone);
-  chosen.push({ color: base, base: true });
+  for (const c of chosen.slice(1)) {
+    perFamily[c.color.family] = (perFamily[c.color.family] || 0) + 1;
+    if (c.color.tone !== mainTone) offToneCount++;
+  }
 
   // Relax level 0: all rules. 1: allow more than 2 per family. 2: allow similar shades (only when nothing different is left).
-  const steps = [0, 1, 2].map(relax => ({ relax, from: pools }));
+  // 3: allow a shade close to a removed one (never the same one), when the scene has nothing else.
+  const steps = [0, 1, 2, 3].map(relax => ({ relax, from: pools }));
   if (leadOnly) steps.unshift({ relax: 0, from: pools.filter(m => m.mood === moods[0].mood) });
   for (const { relax, from } of steps) {
     let tries = 0;
@@ -390,6 +424,7 @@ function buildPalette(moods, blocked, leadOnly = false) {
         tone = "bold";
       } else if (tone !== mainTone && offToneCount >= MAX_OFF_TONE) tone = mainTone;
       const color = makeColor(fam.family, tone, familyRule(fam.family, blocked) === "dark", shade);
+      if (relax < 3 ? isRemoved(color) : session.removed.some(r => r.hex === color.hex)) continue;
       if (relax < 2 && chosen.some(c => !differentEnough(c.color, color))) continue;
 
       chosen.push({ color, mood: pick.mood, sourced: fam.sourced, words: pick.words });
@@ -406,7 +441,7 @@ function buildPalette(moods, blocked, leadOnly = false) {
 function buildVersions(moods, blocked) {
   const usable = moods.filter(m => familiesFor(m.mood, blocked).length);
   if (!usable.length) return [];
-  if (usable.length === 1) return [{ title: usable[0].mood, palette: buildPalette(moods, blocked) }];
+  if (usable.length === 1) return [{ title: usable[0].mood, palette: buildPalette(moods, blocked), moods, leadOnly: false }];
   const versions = [];
   for (const lead of usable) {
     if (versions.length === MAX_VERSIONS - 1) break;
@@ -415,12 +450,46 @@ function buildVersions(moods, blocked) {
     for (let tries = 0; tries < 10; tries++) {
       const palette = buildPalette(order, blocked, true);
       if (palette.filter(c => c.mood === lead.mood).length < MIN_LEAD_COLORS) continue;
-      versions.push({ title: lead.mood, palette });
+      versions.push({ title: lead.mood, palette, moods: order, leadOnly: true });
       break;
     }
   }
-  versions.push({ title: "a mix of the moods", palette: buildPalette(moods, blocked) });
+  versions.push({ title: "a mix of the moods", palette: buildPalette(moods, blocked), moods, leadOnly: false });
   return versions;
+}
+
+// Put a new color in one place of a version. The other colors stay as they are.
+function replaceColor(version, i, blocked) {
+  const { palette, moods, leadOnly } = version;
+  if (palette[i].base) {
+    palette[i] = { color: pickBase(moods, blocked, palette[i].color.tone), base: true, isNew: true };
+    return;
+  }
+  const others = palette.filter((c, n) => n !== i);
+  // Compare several colors and keep the one that is most different from the rest of the palette
+  // (and from the removed colors, when the scene has almost nothing else to offer).
+  let best = null, bestScore = -1;
+  for (let tries = 0; tries < 30 && bestScore < 1; tries++) {
+    const fresh = fillPalette(others, moods, blocked, leadOnly)[others.length];
+    if (!fresh) break;
+    const rivals = others.filter(c => !c.base).map(c => c.color);
+    if (isRemoved(fresh.color)) rivals.push(...session.removed);
+    const score = Math.min(1, ...rivals.map(r => difference(r, fresh.color)));
+    if (score > bestScore) { best = fresh; bestScore = score; }
+  }
+  if (best) palette[i] = { ...best, isNew: true };
+}
+
+// Remove a color from every version. Returns false when the limit was reached.
+function removeColor(versions, cand, blocked) {
+  if (session.count >= MAX_REMOVALS) return false;
+  session.count++;
+  session.removed.push(cand.color);
+  for (const v of versions) v.palette.forEach(c => { c.isNew = false; });
+  for (const v of versions) {
+    v.palette.forEach((c, i) => { if (c === cand || isRemoved(c.color, [cand.color])) replaceColor(v, i, blocked); });
+  }
+  return true;
 }
 
 // ---------- Showing it ----------
@@ -503,10 +572,18 @@ function render(moods, versions, blocked) {
   $("message").textContent = "";
   $("moods").textContent = "Moods found: " + moods.map(m => m.mood).join(", ");
   $("left-out").textContent = leftOutText(blocked);
-  $("versions").replaceChildren(...versions.map((version, i) => {
+  $("versions").replaceChildren(...versions.map((version, v) => {
     const box = el("section", "version");
-    if (versions.length > 1) box.append(el("h2", "", `Version ${i + 1}: ${version.title}`));
-    box.append(paletteList(version.palette));
+    if (versions.length > 1) box.append(el("h2", "", `Version ${v + 1}: ${version.title}`));
+    box.append(paletteList(version.palette, (cand, i, note) => {
+      if (!removeColor(versions, cand, blocked)) {
+        note.textContent = `You already removed ${MAX_REMOVALS} colors. Try writing a new scene instead.`;
+        return;
+      }
+      render(moods, versions, blocked);
+      const spot = $("versions").children[v].querySelectorAll("button.remove")[i];
+      if (spot) spot.focus({ preventScroll: true });
+    }));
     return box;
   }));
   $("versions").classList.toggle("several", versions.length > 1);
@@ -514,7 +591,7 @@ function render(moods, versions, blocked) {
 }
 
 // The list of colors in one version.
-function paletteList(palette) {
+function paletteList(palette, onRemove) {
   const ul = el("ul", "palette");
   palette.forEach((cand, i) => {
     const c = cand.color;
@@ -526,12 +603,18 @@ function paletteList(palette) {
     li.append(swatch);
 
     const info = el("div");
-    info.append(el("span", "role", ROLES[i] + (cand.base ? " · base color" : "")));
+    info.append(el("span", "role", ROLES[i] + (cand.base ? " · base color" : "") + (cand.isNew ? " · new" : "")));
     info.append(el("h3", "", c.name));
     const code = hex.toUpperCase();
     const hexRow = el("div", "hex-row");
-    hexRow.append(el("span", "hex", code), copyButton(code));
-    info.append(hexRow);
+    const remove = el("button", "copy remove", "Remove");
+    remove.type = "button";
+    remove.setAttribute("aria-label", `Remove ${c.name}`);
+    const note = el("p", "limit-note");
+    note.setAttribute("role", "status");
+    remove.addEventListener("click", () => onRemove(cand, i, note));
+    hexRow.append(el("span", "hex", code), copyButton(code), remove);
+    info.append(hexRow, note);
 
     if (cand.base) {
       info.append(el("p", "meaning", "A calm everyday color for walls, wood, floors or paper. It ties the other colors together."));
@@ -547,7 +630,8 @@ function paletteList(palette) {
     }
     // "No book source yet." is no longer shown (site owner's choice, 2026-12-22).
     info.append(el("p", "why", "Why it fits: " + whyItFits(cand)));
-    const film = filmFor(cand);
+    if (cand.film === undefined) cand.film = filmFor(cand) || null; // keep the same film when one color changes
+    const film = cand.film;
     if (film) {
       const line = el("p", "film");
       line.append(el("strong", "", "Also used this way in: "));
@@ -574,6 +658,7 @@ function generate(event) {
   if (!moods.length) {
     return showMessage("I couldn't find a scene in that. Try describing the mood, the place or the time of day.");
   }
+  if (scene !== session.scene) { session.scene = scene; session.count = 0; } // a new scene: 5 new removals
   const blocked = allBlocks(scene, moods);
   const versions = buildVersions(moods, blocked);
   if (!versions.length) {
