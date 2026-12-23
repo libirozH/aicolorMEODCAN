@@ -5,6 +5,8 @@
 
 const PALETTE_SIZE = 5;
 const MAX_PER_FAMILY = 2;
+const MAX_VERSIONS = 3;
+const MIN_LEAD_COLORS = 2; // a version named after a mood has at least this many colors for it
 const ROLES = ["background", "background", "character", "character", "detail"];
 
 // Which tone each mood prefers (approved by the site owner). Moods not listed follow the scene's main mood.
@@ -34,6 +36,8 @@ const WHEEL = {
   white:  { hue: [30, 60],   bold: { s: [0, 30],  l: [94, 98] }, dull: { s: [8, 25],  l: [84, 91] } },
   black:  { hue: [0, 360],   bold: { s: [0, 10],  l: [5, 12] },  dull: { s: [0, 8],   l: [10, 18] } },
 };
+// The cool, purplish side of red, used when a general color rule asks for it (rules.csv, "cool").
+const COOL_RED_HUE = [335, 350];
 const FAMILIES = Object.keys(WHEEL);
 // "Rare only" in obvious.csv (e.g. red for anger) = only dark shades of that family.
 const DARK_ONLY_L = [15, 28];
@@ -72,9 +76,9 @@ function shadeName(family, tone, l) {
 }
 
 // Pick one point on the wheel inside a family's slice.
-function makeColor(family, tone, darkOnly) {
+function makeColor(family, tone, darkOnly, cool = false) {
   const area = WHEEL[family][tone];
-  const h = between(WHEEL[family].hue) % 360, s = between(area.s);
+  const h = between(cool ? COOL_RED_HUE : WHEEL[family].hue) % 360, s = between(area.s);
   const l = darkOnly ? between(DARK_ONLY_L) : between(area.l);
   return { family, tone, darkOnly, h, s, l, hex: hslToHex(h, s, l), name: shadeName(family, tone, l) };
 }
@@ -97,7 +101,7 @@ function differentEnough(a, b) {
   return Math.min(gap, 360 - gap) >= MIN_HUE_GAP;
 }
 
-const data = { feelings: [], keywords: [], references: [], obvious: [] };
+const data = { feelings: [], keywords: [], references: [], obvious: [], rules: [] };
 
 // ---------- Reading the CSV files ----------
 
@@ -125,7 +129,7 @@ function parseCSV(text) {
 const list = (value, sep) => value.split(sep).map(s => s.trim().toLowerCase()).filter(Boolean);
 
 async function loadData() {
-  const files = ["feelings", "keywords", "references", "obvious"];
+  const files = ["feelings", "keywords", "references", "obvious", "rules"];
   const texts = await Promise.all(files.map(f =>
     fetch(`database/${f}.csv`).then(r => {
       if (!r.ok) throw new Error(f);
@@ -234,9 +238,21 @@ function articleMeanings(mood, family) {
     }));
 }
 
+// General color rules from a theory book (rules.csv). The rule is the book's; linking it to
+// this mood was approved by the site owner (2026-12-23). Used only when no book names the mood.
+const rulesFor = (mood, family) =>
+  data.rules.filter(r => r.mood === mood && r["color family"] === family);
+
+function ruleMeanings(mood, family) {
+  return rulesFor(mood, family).map(r => ({ text: r.rule, source: r.source, general: true }));
+}
+
 function meaningsFor(mood, family) {
-  const found = bookMeanings(mood, family);
-  return found.length ? found : articleMeanings(mood, family);
+  for (const find of [bookMeanings, articleMeanings, ruleMeanings]) {
+    const found = find(mood, family);
+    if (found.length) return found;
+  }
+  return [];
 }
 
 // ---------- Moods -> one palette ----------
@@ -248,7 +264,7 @@ function familiesFor(mood, blocked) {
   if (withSource.length) {
     return withSource.filter(f => open.includes(f)).map(f => ({ family: f, sourced: true }));
   }
-  // No book for this mood yet (longing, nostalgia): any allowed family, marked "No book source yet".
+  // No book and no general rule for this mood: any allowed family.
   return open.map(f => ({ family: f, sourced: false }));
 }
 
@@ -261,7 +277,9 @@ function pickBase(moods, blocked, tone) {
 
 // The base color comes first. Each other slot picks a mood (stronger moods are picked
 // more often), then a family for that mood, then a point on the wheel inside that family.
-function buildPalette(moods, blocked) {
+// With "leadOnly", the first mood is used alone for as long as it can give different colors;
+// the scene's other moods only fill the slots that are left.
+function buildPalette(moods, blocked, leadOnly = false) {
   const mainTone = TONE[moods[0].mood] || moods.map(m => TONE[m.mood]).find(Boolean) ||
     (Math.random() < 0.5 ? "bold" : "dull");
   const pools = moods
@@ -274,10 +292,12 @@ function buildPalette(moods, blocked) {
   chosen.push({ color: base, base: true });
 
   // Relax level 0: all rules. 1: allow more than 2 per family. 2: allow similar shades (only when nothing different is left).
-  for (const relax of [0, 1, 2]) {
+  const steps = [0, 1, 2].map(relax => ({ relax, from: pools }));
+  if (leadOnly) steps.unshift({ relax: 0, from: pools.filter(m => m.mood === moods[0].mood) });
+  for (const { relax, from } of steps) {
     let tries = 0;
     while (chosen.length < PALETTE_SIZE && tries++ < 200) {
-      const open = pools.filter(m => m.fams.some(f => relax >= 1 || (perFamily[f.family] || 0) < MAX_PER_FAMILY));
+      const open = from.filter(m => m.fams.some(f => relax >= 1 || (perFamily[f.family] || 0) < MAX_PER_FAMILY));
       if (!open.length) break;
       let r = Math.random() * open.reduce((sum, m) => sum + m.score, 0);
       const pick = open.find(m => (r -= m.score) <= 0) || open[open.length - 1];
@@ -287,7 +307,8 @@ function buildPalette(moods, blocked) {
       // The mood's own tone; a second off-tone color is pulled back to the main tone.
       let tone = TONE[pick.mood] || mainTone;
       if (tone !== mainTone && offToneCount >= MAX_OFF_TONE) tone = mainTone;
-      const color = makeColor(fam.family, tone, familyRule(fam.family, blocked) === "dark");
+      const color = makeColor(fam.family, tone, familyRule(fam.family, blocked) === "dark",
+        rulesFor(pick.mood, fam.family).some(r => r.shade === "cool"));
       if (relax < 2 && chosen.some(c => !differentEnough(c.color, color))) continue;
 
       chosen.push({ color, mood: pick.mood, sourced: fam.sourced, words: pick.words });
@@ -296,6 +317,29 @@ function buildPalette(moods, blocked) {
     }
   }
   return chosen;
+}
+
+// Build step 7: up to 3 versions. The strongest moods each lead one version, and the last
+// version mixes all the moods. A mood with too few colors of its own gets no version,
+// so some scenes show 1 or 2 versions.
+function buildVersions(moods, blocked) {
+  const usable = moods.filter(m => familiesFor(m.mood, blocked).length);
+  if (!usable.length) return [];
+  if (usable.length === 1) return [{ title: usable[0].mood, palette: buildPalette(moods, blocked) }];
+  const versions = [];
+  for (const lead of usable) {
+    if (versions.length === MAX_VERSIONS - 1) break;
+    const order = [lead, ...moods.filter(m => m !== lead)];
+    // Colors are random, so try a few times before moving on to the next mood.
+    for (let tries = 0; tries < 10; tries++) {
+      const palette = buildPalette(order, blocked, true);
+      if (palette.filter(c => c.mood === lead.mood).length < MIN_LEAD_COLORS) continue;
+      versions.push({ title: lead.mood, palette });
+      break;
+    }
+  }
+  versions.push({ title: "a mix of the moods", palette: buildPalette(moods, blocked) });
+  return versions;
 }
 
 // ---------- Showing it ----------
@@ -374,13 +418,23 @@ function leftOutText(blocked) {
   return parts.length ? `Left out as too obvious: ${parts.join("; ")}.` : "";
 }
 
-function render(moods, palette, blocked) {
+function render(moods, versions, blocked) {
   $("message").textContent = "";
   $("moods").textContent = "Moods found: " + moods.map(m => m.mood).join(", ");
   $("left-out").textContent = leftOutText(blocked);
-  const ul = $("palette");
-  ul.replaceChildren();
+  $("versions").replaceChildren(...versions.map((version, i) => {
+    const box = el("section", "version");
+    if (versions.length > 1) box.append(el("h2", "", `Version ${i + 1}: ${version.title}`));
+    box.append(paletteList(version.palette));
+    return box;
+  }));
+  $("versions").classList.toggle("several", versions.length > 1);
+  $("result").hidden = false;
+}
 
+// The list of colors in one version.
+function paletteList(palette) {
+  const ul = el("ul", "palette");
   palette.forEach((cand, i) => {
     const c = cand.color;
     const hex = c.hex;
@@ -406,7 +460,7 @@ function render(moods, palette, blocked) {
     }
     if (cand.sourced) {
       for (const m of meaningsFor(cand.mood, c.family)) {
-        info.append(el("p", "meaning", `${c.family}: ${m.text}`));
+        info.append(el("p", "meaning", `${m.general ? "General color rule" : c.family}: ${m.text}`));
         info.append(el("p", "source", m.source));
       }
     }
@@ -424,7 +478,7 @@ function render(moods, palette, blocked) {
     li.append(info);
     ul.append(li);
   });
-  $("result").hidden = false;
+  return ul;
 }
 
 function generate(event) {
@@ -440,11 +494,11 @@ function generate(event) {
     return showMessage("I couldn't find a scene in that. Try describing the mood, the place or the time of day.");
   }
   const blocked = allBlocks(scene, moods);
-  const palette = buildPalette(moods, blocked);
-  if (!palette.some(c => !c.base)) {
+  const versions = buildVersions(moods, blocked);
+  if (!versions.length) {
     return showMessage("Every color that fits this scene is on the too-obvious list. Try adding a mood, place or time of day.");
   }
-  render(moods, palette, blocked);
+  render(moods, versions, blocked);
 }
 
 // A different example scene in the empty box on every visit (approved by the site owner),
