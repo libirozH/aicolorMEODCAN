@@ -1,6 +1,6 @@
 # Progress: what we built, what was decided, what is left
 
-Last updated: 2026-12-27. Live version: **v=23** (https://libirozh.github.io/aicolorMEODCAN/).
+Last updated: 2026-12-27. Live version: **v=24** (https://libirozh.github.io/aicolorMEODCAN/).
 Where this file and `specs.md` disagree, this file is newer.
 
 ## Build steps
@@ -25,7 +25,8 @@ Where this file and `specs.md` disagree, this file is newer.
 ## How the site works now
 - Words in the scene -> feelings (`keywords.csv`) -> colors with a meaning in a book (`feelings.csv`), in the film article (`references.csv`, for mystery), or from a general color rule (`rules.csv`).
 - Obvious colors are left out (`obvious.csv`). "Rare only" means only dark shades.
-- Colors are picked from a hidden color wheel. A palette has 5 colors: 1 base color and 4 with a meaning. No two similar shades, unless the scene has nothing else to offer.
+- Colors are picked from a hidden color wheel. A palette has 5 colors: 1 base color and 4 with a meaning. No two similar shades, unless the scene has nothing else to offer. "Similar" is measured by what the eye sees (OKLab, since v=24): the gap must be at least 0.10, a limit we chose ourselves.
+- Each color appears once in a new palette, the base color included. If a feeling has too few colors, the scene's other feelings fill the gaps. Two shades of one color are used only when nothing else is left: scenes with one feeling, after Remove, or after a comment.
 - Up to 3 versions: the strongest feelings lead one each, the last is a mix.
 - Enter makes the palette, Shift+Enter starts a new line. An empty box uses the example scene shown in it.
 
@@ -59,14 +60,15 @@ Where this file and `specs.md` disagree, this file is newer.
 - Color meanings come only from the books, with a page number. An idea reasoned from a book rule is fine, but it must say which part is the book and which part is the idea.
 - Every color calculation for the site (similar shades, darker, lighter, softer, contrast) is worked out with the color-expert skill. Color meanings never come from it, only from the books.
 - Book files are never uploaded.
-- When `app.js`, `style.css` or `index.html` change, raise the `?v=` number in `index.html` (next: 24).
+- When `app.js`, `style.css` or `index.html` change, raise the `?v=` number in `index.html` (next: 25).
 
 ## The color-expert skill (added 2026-12-27)
 - A reference library about color that Claude reads while working. It is not part of the website, and the website still has no AI.
 - Source: https://github.com/meodai/skill.color-expert (by meodai, CC BY 4.0; many of its texts belong to other authors). It is kept in `.claude/skills/color-expert` on the computer and in the private backup, not in this public repository.
 - Only the instructions, the reference texts and the license files were copied, without its script.
 - First try: a palette for a rainy evening, with measured contrast. It was only an example and is not in the site.
-- Not changed yet: the site still calculates colors with HSL, which does not match how bright colors look to the eye. The idea is to move to OKLCH, which is closer to the eye. It needs before and after examples and a yes first.
+- Used so far: the check for similar colors (v=24). In a test of 1,480 palettes, those with two look-alike colors went from 768 to 46.
+- Not changed: colors are still made with HSL, and "darker" and the other comments too. We tried "darker" in OKLCH and it looked almost the same.
 
 ## Waiting for a yes: "Deeper meaning"
 A button that uses the color people do not expect for a feeling. The links are from the books; which color counts as surprising is our own idea.
@@ -91,7 +93,7 @@ No surprising color yet: longing, nostalgia, comfort, mystery, desire, calm, ten
 
 ## Known small problems
 - One-word scenes like "angry" often give similar shades, because the books give few colors for them. After a few removals or comments this can happen in longer scenes too.
-- "Scary" and "joyful" are missing from the word list.
+- "Scary", "joyful", "fear", "lost" (אבודה) and "supermarket" (סופר) are missing from the word list.
 - "No train station" still counts "station" (rare).
 - "Why it fits" can show the word from the list (חסר תקווה) and not the exact word typed (בלי תקווה).
 - Shame yellow can still come out bright, and other meanings that belong to one special shade (golden yellow for love, light lilac for tension, deep red for power) are not checked yet.

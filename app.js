@@ -140,23 +140,45 @@ const TEMPERATURE = { warm: ["yellow", "orange", "red", "pink", "brown"], cool: 
 const temperatureOf = c => TEMPERATURE.warm.includes(c.family) ? "warm"
   : ["blue", "purple"].includes(c.family) || (c.family === "green" && c.l <= 32) ? "cool" : null;
 
-// Two colors are different enough (approved by the site owner) when they are at least
-// 30 degrees apart on the wheel, or one is clearly lighter or darker (25 points).
-// Black, white and grey (no color) always count as different from a colored shade.
+// Two colors are different enough when the eye sees a clear gap between them (approved by the site
+// owner, 2026-12-27). The gap is measured in OKLab, a color space built to match the eye
+// (Bjorn Ottosson; suggested by the color-expert skill). 0 is the same color, about 0.02 is the
+// smallest gap the eye can see. The limit of 0.10 is our own choice.
+const MIN_EYE_GAP = 0.10;
+function eyePoint(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+  ];
+}
+// Each color remembers its point, until its code changes.
+function eyeOf(c) {
+  if (c.eyeHex !== c.hex) { c.eyeHex = c.hex; c.eye = eyePoint(c.hex); }
+  return c.eye;
+}
+function eyeGap(a, b) {
+  const p = eyeOf(a), q = eyeOf(b);
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+// How different two colors are: 1 is different enough, 0 is the same.
+const difference = (a, b) => Math.min(1, eyeGap(a, b) / MIN_EYE_GAP);
+const differentEnough = (a, b) => eyeGap(a, b) >= MIN_EYE_GAP;
+
+// The place on the wheel. Used only for removed colors: a new shade of the same family must be at
+// least 30 degrees or 25 lightness points away from the removed one.
 const hueGap = (a, b) => { const gap = Math.abs(a.h - b.h) % 360; return Math.min(gap, 360 - gap); };
 const MIN_HUE_GAP = 30, MIN_LIGHT_GAP = 25;
 const isNeutral = c => ["black", "white", "grey"].includes(c.family) || c.s < 10;
-function differentEnough(a, b) {
+function farOnWheel(a, b) {
   if (Math.abs(a.l - b.l) >= MIN_LIGHT_GAP) return true;
   if (isNeutral(a) || isNeutral(b)) return !(isNeutral(a) && isNeutral(b));
   return hueGap(a, b) >= MIN_HUE_GAP;
-}
-
-// How different two colors are: 1 or more is different enough, 0 is the same.
-function difference(a, b) {
-  if (differentEnough(a, b)) return 1;
-  const light = Math.abs(a.l - b.l) / MIN_LIGHT_GAP;
-  return isNeutral(a) || isNeutral(b) ? light : Math.max(light, hueGap(a, b) / MIN_HUE_GAP);
 }
 
 // ---------- Build step 8, part 1: removed colors ----------
@@ -168,7 +190,7 @@ const session = { removed: [], count: 0, scene: "" };
 const nearlySame = (a, b) => Math.abs(a.l - b.l) < 6 && (isNeutral(a) ? isNeutral(b) : !isNeutral(b) && hueGap(a, b) < 10);
 // A removed color takes the similar shades of its own family with it.
 const isRemoved = (color, removed = session.removed) => removed.some(r => nearlySame(r, color) ||
-  (r.family === color.family && !r.area && !color.area && !differentEnough(r, color)) ||
+  (r.family === color.family && !r.area && !color.area && !(farOnWheel(r, color) && differentEnough(r, color))) ||
   (r.area && r.area === color.area));
 
 const data = { feelings: [], keywords: [], references: [], obvious: [], rules: [], feedback: [] };
@@ -459,19 +481,22 @@ function fillPalette(start, moods, blocked, leadOnly, want = {}) {
     if (c.color.tone !== mainTone) offToneCount++;
   }
 
-  // Relax level 0: all rules. 1: allow more than 2 per family. 2: allow similar shades (only when nothing different is left).
+  // Relax level -1: every family only once (approved by the site owner, 2026-12-27). 0: up to 2 per family. 1: allow more than 2 per family. 2: allow similar shades (only when nothing different is left).
   // 3: allow a shade close to a removed one (never the same one), when the scene has nothing else.
   // With a "want", only colors that are different enough are useful, so levels 2 and 3 are skipped.
-  const steps = (want.temp || want.mood ? [0, 1] : [0, 1, 2, 3]).map(relax => ({ relax, from: pools }));
-  if (leadOnly) steps.unshift({ relax: 0, from: pools.filter(m => m.mood === moods[0].mood) });
+  const steps = (want.temp || want.mood ? [-1, 0, 1] : [-1, 0, 1, 2, 3]).map(relax => ({ relax, from: pools }));
+  if (leadOnly) steps.unshift({ relax: -1, from: pools.filter(m => m.mood === moods[0].mood) });
   for (const { relax, from } of steps) {
+    const most = relax < 0 ? 1 : MAX_PER_FAMILY;
+    // At level -1 the base color counts too, so a grey base is not joined by another grey.
+    const roomFor = f => relax >= 1 || ((perFamily[f.family] || 0) < most && (relax >= 0 || f.family !== chosen[0].color.family));
     let tries = 0;
     while (chosen.length < PALETTE_SIZE && tries++ < 200) {
-      const open = from.filter(m => m.fams.some(f => relax >= 1 || (perFamily[f.family] || 0) < MAX_PER_FAMILY));
+      const open = from.filter(m => m.fams.some(roomFor));
       if (!open.length) break;
       let r = Math.random() * open.reduce((sum, m) => sum + m.score, 0);
       const pick = open.find(m => (r -= m.score) <= 0) || open[open.length - 1];
-      const fams = pick.fams.filter(f => relax >= 1 || (perFamily[f.family] || 0) < MAX_PER_FAMILY);
+      const fams = pick.fams.filter(roomFor);
       const fam = fams[Math.floor(Math.random() * fams.length)];
 
       // The mood's own tone; a second off-tone color is pulled back to the main tone.
@@ -483,8 +508,11 @@ function fillPalette(start, moods, blocked, leadOnly, want = {}) {
       } else if (tone !== mainTone && offToneCount >= MAX_OFF_TONE) tone = mainTone;
       const darkOnly = familyRule(fam.family, blocked) === "dark" || (want.temp === "cool" && fam.family === "green");
       const color = makeColor(fam.family, tone, darkOnly, shade);
-      if (relax < 3 ? isRemoved(color) : session.removed.some(r => r.hex === color.hex)) continue;
-      if (relax < 2 && chosen.some(c => !differentEnough(c.color, color))) continue;
+      // At levels 2 and 3 the limit goes down slowly, so the most different shade there is comes first.
+      const enough = relax < 2 ? 1 : 1 - tries / 150;
+      if (relax < 3 ? isRemoved(color)
+        : session.removed.some(r => r.hex === color.hex || difference(r, color) < enough)) continue;
+      if (chosen.some(c => difference(c.color, color) < enough)) continue;
 
       chosen.push({ color, mood: pick.mood, sourced: fam.sourced, words: pick.words });
       perFamily[fam.family] = (perFamily[fam.family] || 0) + 1;
@@ -541,8 +569,10 @@ function findColor({ palette, moods, leadOnly }, i, blocked, want) {
   const others = palette.filter((c, n) => n !== i);
   // Compare several colors and keep the one that is most different from the rest of the palette
   // (and from the removed colors, when the scene has almost nothing else to offer).
+  // After 6 tries it also stops when it takes too long, so a click never feels slow.
+  const stop = performance.now() + 120;
   let best = null, bestScore = -1;
-  for (let tries = 0; tries < (want ? 5 : 30) && bestScore < 1; tries++) {
+  for (let tries = 0; tries < (want ? 5 : 30) && bestScore < 1 && (tries < 6 || performance.now() < stop); tries++) {
     const fresh = fillPalette(others, moods, blocked, leadOnly, want)[others.length];
     if (!fresh) break;
     const rivals = others.filter(c => !c.base).map(c => c.color);
