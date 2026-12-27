@@ -1,6 +1,6 @@
 # Progress: what we built, what was decided, what is left
 
-Last updated: 2026-12-23. Live version: **v=23** (https://libirozh.github.io/aicolorMEODCAN/).
+Last updated: 2026-12-27. Live version: **v=23** (https://libirozh.github.io/aicolorMEODCAN/).
 Where this file and `specs.md` disagree, this file is newer.
 
 ## Build steps
@@ -57,8 +57,16 @@ Where this file and `specs.md` disagree, this file is newer.
 ## Rules for the work
 - Every change is explained and needs a yes before it is made, and another yes before it goes online.
 - Color meanings come only from the books, with a page number. An idea reasoned from a book rule is fine, but it must say which part is the book and which part is the idea.
+- Every color calculation for the site (similar shades, darker, lighter, softer, contrast) is worked out with the color-expert skill. Color meanings never come from it, only from the books.
 - Book files are never uploaded.
 - When `app.js`, `style.css` or `index.html` change, raise the `?v=` number in `index.html` (next: 24).
+
+## The color-expert skill (added 2026-12-27)
+- A reference library about color that Claude reads while working. It is not part of the website, and the website still has no AI.
+- Source: https://github.com/meodai/skill.color-expert (by meodai, CC BY 4.0; many of its texts belong to other authors). It is kept in `.claude/skills/color-expert` on the computer and in the private backup, not in this public repository.
+- Only the instructions, the reference texts and the license files were copied, without its script.
+- First try: a palette for a rainy evening, with measured contrast. It was only an example and is not in the site.
+- Not changed yet: the site still calculates colors with HSL, which does not match how bright colors look to the eye. The idea is to move to OKLCH, which is closer to the eye. It needs before and after examples and a yes first.
 
 ## Waiting for a yes: "Deeper meaning"
 A button that uses the color people do not expect for a feeling. The links are from the books; which color counts as surprising is our own idea.
