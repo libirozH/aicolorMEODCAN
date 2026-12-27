@@ -22,6 +22,16 @@ Where this file and `specs.md` disagree, this file is newer.
 | 13 | Go through the full test list in `specs.md` | Not started |
 | Extra | Small film picture under the name, different on every refresh | Done |
 
+## What we did
+| Day | What changed | Version |
+|---|---|---|
+| 2026-12-23 | A small film picture under the name, a different one on every refresh | v=23 |
+| 2026-12-23 | This file was added, and the books were saved in a private backup | v=23 |
+| 2026-12-27 | The color-expert skill was added and checked: only text, no scripts | v=23 |
+| 2026-12-27 | Similar colors are now found by what the eye sees | v=24 |
+| 2026-12-27 | Each color appears once in a new palette, the base color included | v=24 |
+| 2026-12-27 | New words: lost (אבודה) and supermarket (סופרמרקט, בסופר) | v=24 |
+
 ## How the site works now
 - Words in the scene -> feelings (`keywords.csv`) -> colors with a meaning in a book (`feelings.csv`), in the film article (`references.csv`, for mystery), or from a general color rule (`rules.csv`).
 - Obvious colors are left out (`obvious.csv`). "Rare only" means only dark shades.
@@ -59,6 +69,7 @@ Where this file and `specs.md` disagree, this file is newer.
 - Every change is explained and needs a yes before it is made, and another yes before it goes online.
 - Color meanings come only from the books, with a page number. An idea reasoned from a book rule is fine, but it must say which part is the book and which part is the idea.
 - Every color calculation for the site (similar shades, darker, lighter, softer, contrast) is worked out with the color-expert skill. Color meanings never come from it, only from the books.
+- Every upload to git says in its description what was done that day, and gets a row in the "What we did" table.
 - Book files are never uploaded.
 - When `app.js`, `style.css` or `index.html` change, raise the `?v=` number in `index.html` (next: 25).
 
