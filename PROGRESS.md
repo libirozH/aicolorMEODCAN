@@ -93,7 +93,7 @@ No surprising color yet: longing, nostalgia, comfort, mystery, desire, calm, ten
 
 ## Known small problems
 - One-word scenes like "angry" often give similar shades, because the books give few colors for them. After a few removals or comments this can happen in longer scenes too.
-- "Scary", "joyful", "fear", "lost" (אבודה) and "supermarket" (סופר) are missing from the word list.
+- "Scary", "joyful", "fear" and "girl" (in English) are missing from the word list.
 - "No train station" still counts "station" (rare).
 - "Why it fits" can show the word from the list (חסר תקווה) and not the exact word typed (בלי תקווה).
 - Shame yellow can still come out bright, and other meanings that belong to one special shade (golden yellow for love, light lilac for tension, deep red for power) are not checked yet.
