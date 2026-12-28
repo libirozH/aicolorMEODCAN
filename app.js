@@ -351,6 +351,32 @@ function findMoods(scene) {
   return Object.values(found).sort((a, b) => b.score - a.score);
 }
 
+// ---------- People lead, the place supports (approved by the site owner, 2026-12-28) ----------
+// Feelings, events and people decide the palette. A mood that comes only from a place, a time or the
+// weather is used only when the leading moods do not have enough colors. A scene without people or
+// feelings, like "a forest at night", is led by its place.
+const ENOUGH_FAMILIES = 5;
+const DARK_MOODS = ["grief", "loneliness", "fear", "guilt", "decay", "emptiness", "danger", "anger", "tension"];
+const BRIGHT_MOODS = ["joy", "hope", "love", "comfort", "calm"];
+function peopleLead(scene, moods) {
+  const chosen = moods.filter(m => m.direct);
+  if (!chosen.length) return moods;
+  // The place should not work against the story: no joy from a station when the story is only sad.
+  const against = m => (DARK_MOODS.includes(m.mood) && chosen.every(c => BRIGHT_MOODS.includes(c.mood))) ||
+    (BRIGHT_MOODS.includes(m.mood) && chosen.every(c => DARK_MOODS.includes(c.mood)));
+  const others = moods.filter(m => !m.direct);
+  const helpers = [...others.filter(m => !against(m)), ...others.filter(against)];
+  const families = () => {
+    const blocked = allBlocks(scene, chosen);
+    return new Set(chosen.flatMap(m => familiesFor(m.mood, blocked, chosen).map(f => f.family))).size;
+  };
+  while (helpers.length && families() < ENOUGH_FAMILIES) {
+    const m = helpers.shift();
+    chosen.push({ ...m, score: m.score / 3, support: true });
+  }
+  return chosen;
+}
+
 // ---------- Obvious colors (obvious.csv) ----------
 
 // Families blocked for one mood. "rare only" means only colors marked rare may be used.
@@ -559,22 +585,55 @@ function fillPalette(start, moods, blocked, leadOnly, want = {}) {
   return chosen;
 }
 
-// ---------- One color stands out (approved by the site owner, 2026-12-28) ----------
-// Learned by measuring the owner's film pictures: in 3 of 4, one color world fills about 90% of the
-// picture and one small color stands out against it. The pictures teach only how to combine;
-// every color still has its own meaning from the books. The worlds and numbers below are our own idea.
+// ---------- The last version: colors combined by the scene's atmosphere ----------
+// The owner's idea (2026-12-28): calm or happy scenes get neighbors on the color wheel, tense scenes get
+// opposites. "How to Use Color in Film" (StudioBinder) says the same: neighbors soothe (p. 13), opposites
+// mean conflict and tension (p. 11). Goethe disagrees (p. 318, 324). Every other scene keeps "one color
+// stands out", learned from the owner's film pictures. This is only about combining; every color still
+// has its own meaning from the books. The groups and the numbers below are our own idea.
+const ATMOSPHERE = {
+  calm: ["calm", "comfort", "love", "innocence", "hope"],
+  happy: ["joy"],
+  tense: ["tension", "anger", "fear", "danger"],
+};
+function atmosphereOf(moods) {
+  const leads = moods.filter(m => !m.support), all = leads.length ? leads : moods;
+  const sum = list => all.filter(m => list.includes(m.mood)).reduce((s, m) => s + m.score, 0);
+  const calm = sum(ATMOSPHERE.calm), happy = sum(ATMOSPHERE.happy), tense = sum(ATMOSPHERE.tense);
+  const rest = all.reduce((s, m) => s + m.score, 0) - calm - happy - tense;
+  if (tense > calm + happy && tense >= rest) return "tense";
+  // Any heavy feeling counts against calm, so "love and betrayal" is not a calm scene.
+  if (calm + happy > sum(DARK_MOODS) && calm + happy >= rest) return happy >= calm ? "happy" : "calm";
+  return "other";
+}
+
+const COOL_BASE = ["Off-white", "Light grey"], WARM_BASE = ["Off-white", "Beige", "Light wood"];
 const WORLDS = [
-  { base: ["Off-white", "Light grey"], families: ["blue", "purple", "black", "grey"] },
-  { base: ["Off-white", "Light grey"], families: ["green", "blue", "black", "grey"] },
-  { base: ["Off-white", "Beige", "Light wood"], families: ["brown", "orange", "red", "purplish red", "black"] },
-  { base: ["Off-white", "Light grey"], families: ["black", "grey", "white"] },
-];
-// How much of the picture each place in the palette fills, in %. The last one is the color that stands out.
-const AMOUNTS = [34, 26, 20, 14, 6];
+  { base: COOL_BASE, families: ["blue", "purple", "black", "grey"] },
+  { base: COOL_BASE, families: ["green", "blue", "black", "grey"] },
+  { base: WARM_BASE, families: ["brown", "orange", "red", "purplish red", "black"] },
+  { base: COOL_BASE, families: ["black", "grey", "white"] },
+].map(world => ({ ...world, kind: "accent", title: "one color stands out", amounts: [34, 26, 20, 14, 6],
+  note: p => `Built like a film picture: four quiet colors fill most of it, and a little ${p[4].color.family} stands out.` }));
+const ANY_BASE = [...COOL_BASE, "Beige", "Light wood"];
+const NEIGHBORS = { kind: "neighbors", title: "neighboring colors", base: ANY_BASE, amounts: [30, 25, 20, 15, 10] };
+const PLANS = {
+  calm: [{ ...NEIGHBORS, soft: true, note: () => "The scene feels calm, so these colors sit close together on the color wheel." }],
+  happy: [{ ...NEIGHBORS, note: () => "The scene feels happy, so these colors are bright and sit close together on the color wheel." }],
+  tense: [{ kind: "opposites", title: "opposite colors", base: ANY_BASE, amounts: [16, 21, 21, 21, 21],
+    note: () => "The scene feels tense, so two groups of colors face each other on the color wheel, in equal amounts." }],
+  other: WORLDS,
+};
+const LAST = PALETTE_SIZE - 1;
 const ACCENT_HUE_GAP = 80, ACCENT_EYE_GAP = 0.2;
 // The quiet colors stay close on the wheel: in all 42 film pictures of the owner's StudioBinder sheet,
 // at least 84% of the colored part sits in one slice of 70 degrees.
 const WORLD_HUE_GAP = 70;
+// Neighbors and opposites are measured on the OKLab wheel, which is built to match the eye.
+const NEIGHBOR_GAP = 75, OPPOSITE_GAP = 130, SIDE_GAP = 60, SIDE_LIGHT_GAP = 0.2;
+const eyeHue = c => { const [, a, b] = eyeOf(c); return (Math.atan2(b, a) * 180 / Math.PI + 360) % 360; };
+const eyeHueGap = (a, b) => { const gap = Math.abs(eyeHue(a) - eyeHue(b)); return Math.min(gap, 360 - gap); };
+const COLORLESS = ["black", "white", "grey"];
 
 // A quiet color: soft, and often dark.
 function makeQuiet(family, darkOnly, shade) {
@@ -587,66 +646,109 @@ function makeQuiet(family, darkOnly, shade) {
   return restyle(color);
 }
 
-// One color with a meaning for the scene: quiet and from the world, or the one that stands out.
-function filmPools(world, accent, moods, blocked, want = {}) {
+// The moods and color families that may fill place number i.
+function placePools(plan, i, moods, blocked, want = {}) {
+  const accent = plan.kind === "accent" && i === LAST;
   return moods.filter(m => !want.mood || m.mood === want.mood).map(m => ({ ...m,
     fams: familiesFor(m.mood, blocked, moods).filter(({ family }) => {
       if (want.temp && !TEMPERATURE[want.temp].includes(family)) return false;
-      if (accent) return !world.families.includes(family) && !["black", "white", "grey"].includes(family) &&
-        familyRule(family, blocked) === "yes" && shadeFor(m.mood, family) !== "deep";
       const shade = shadeFor(m.mood, family);
-      return world.families.includes(family) && (shade === "deep" || !ALWAYS_BOLD.includes(shade));
+      if (plan.kind === "neighbors") return shade !== "deep";
+      if (plan.kind === "opposites") return !COLORLESS.includes(family) && shade !== "deep";
+      if (accent) return !plan.families.includes(family) && !COLORLESS.includes(family) &&
+        familyRule(family, blocked) === "yes" && shade !== "deep";
+      return plan.families.includes(family) && (shade === "deep" || !ALWAYS_BOLD.includes(shade));
     }) })).filter(m => m.fams.length);
 }
-function filmColor(pools, accent, blocked) {
+
+// One color with a meaning for the scene, made for its place.
+function placeColor(plan, i, pools, blocked) {
   let r = Math.random() * pools.reduce((sum, m) => sum + m.score, 0);
   const pick = pools.find(m => (r -= m.score) <= 0) || pools[pools.length - 1];
   const { family, sourced } = pick.fams[Math.floor(Math.random() * pick.fams.length)];
-  const shade = shadeFor(pick.mood, family);
-  const color = accent ? makeColor(family, "bold", false, shade)
-    : makeQuiet(family, familyRule(family, blocked) === "dark", shade);
-  if (accent) { // the lighter half of the family, so it really stands out
-    const [low, high] = WHEEL[family].bold.l;
-    color.l0 = between([(low + high) / 2, high]);
-    restyle(color);
+  const shade = shadeFor(pick.mood, family), darkOnly = familyRule(family, blocked) === "dark";
+  let color;
+  if (plan.kind === "accent" && i !== LAST) color = makeQuiet(family, darkOnly, shade);
+  else {
+    const tone = plan.soft && !ALWAYS_BOLD.includes(shade) ? "dull" : "bold";
+    color = makeColor(family, tone, darkOnly, shade);
+    if (!darkOnly && (plan.kind === "accent" || plan.soft)) { // the lighter half of the family
+      const [low, high] = WHEEL[family][tone].l;
+      color.l0 = between([(low + high) / 2, high]);
+      restyle(color);
+    }
   }
   return { color, mood: pick.mood, sourced, words: pick.words };
 }
 
-// Does this color fit its place, next to the other colors of the version?
-function filmFits(cand, accent, others, loud = null) {
+// Does this color fit place number i, next to the colors that are already there?
+function placeFits(plan, i, cand, palette) {
   if (isRemoved(cand.color)) return false;
-  if (!others.every(c => differentEnough(c.color, cand.color))) return false;
-  if (!accent && !isNeutral(cand.color) && others.some(c => !c.base && c !== loud &&
-    !isNeutral(c.color) && hueGap(c.color, cand.color) > WORLD_HUE_GAP)) return false;
-  if (!accent) return others.filter(c => !c.base && c.color.family === cand.color.family).length < MAX_PER_FAMILY;
-  return others.every(c => eyeGap(c.color, cand.color) >= ACCENT_EYE_GAP &&
-    (c.base || isNeutral(c.color) || hueGap(c.color, cand.color) >= ACCENT_HUE_GAP));
+  const placed = palette.map((c, n) => ({ c, n })).filter(({ c, n }) => n !== i && !isRemoved(c.color));
+  if (!placed.every(({ c }) => differentEnough(c.color, cand.color))) return false;
+  const others = placed.filter(({ c }) => !c.base), colored = others.filter(({ c }) => !isNeutral(c.color));
+  const accent = plan.kind === "accent" && i === LAST;
+  if (!accent && others.filter(({ c }) => c.color.family === cand.color.family).length >= MAX_PER_FAMILY) return false;
+  if (plan.kind === "neighbors") {
+    if (isNeutral(cand.color)) return others.every(({ c }) => !isNeutral(c.color));
+    return colored.every(({ c }) => eyeHueGap(c.color, cand.color) <= NEIGHBOR_GAP);
+  }
+  if (plan.kind === "opposites") {
+    return !isNeutral(cand.color) && colored.every(({ c, n }) => {
+      const gap = eyeHueGap(c.color, cand.color);
+      if ((n <= 2) === (i <= 2)) return gap <= SIDE_GAP;
+      return gap >= OPPOSITE_GAP && Math.abs(eyeOf(c.color)[0] - eyeOf(cand.color)[0]) <= SIDE_LIGHT_GAP;
+    });
+  }
+  const standsOut = (loud, quiet, isBase) => eyeGap(loud, quiet) >= ACCENT_EYE_GAP &&
+    (isBase || isNeutral(quiet) || hueGap(loud, quiet) >= ACCENT_HUE_GAP);
+  if (accent) return placed.every(({ c }) => standsOut(cand.color, c.color, c.base));
+  return placed.every(({ c, n }) => n === LAST ? standsOut(c.color, cand.color, false)
+    : c.base || isNeutral(c.color) || isNeutral(cand.color) || hueGap(c.color, cand.color) <= WORLD_HUE_GAP);
 }
 
-// A whole version. Returns null when the scene's colors cannot give a quiet world and a color against it.
+// A whole version. Tries the plan of the scene's atmosphere, then "one color stands out".
+// Returns null when the scene's colors cannot give either.
 function buildFilm(moods, blocked, want = {}) {
+  let kind = atmosphereOf(moods);
+  if (want.temp && kind === "tense") kind = "happy"; // opposites cannot all be warm or all be cool
+  return tryPlans(PLANS[kind], moods, blocked, want) || (kind === "other" ? null : tryPlans(WORLDS, moods, blocked, want));
+}
+function tryPlans(all, moods, blocked, want) {
   const stop = performance.now() + 60;
-  const worlds = WORLDS.map(world => ({ world, quiet: filmPools(world, false, moods, blocked, { temp: want.temp }),
-    loud: filmPools(world, true, moods, blocked) })).filter(w => w.quiet.length && w.loud.length);
-  if (!worlds.length) return null;
-  for (let tries = 0; tries < 200 && (tries < 40 || performance.now() < stop); tries++) {
-    const { world, quiet, loud } = worlds[Math.floor(Math.random() * worlds.length)];
-    const palette = [{ color: pickBase(moods, blocked, "dull", a => world.base.includes(a.name)), base: true }];
+  const plans = all.map(plan => ({ plan, pools: Array.from({ length: PALETTE_SIZE }, (_, i) => i &&
+    placePools(plan, i, moods, blocked, plan.kind === "accent" && i === LAST ? {} : { temp: want.temp })) }))
+    .filter(({ pools }) => pools.slice(1).every(p => p.length));
+  if (!plans.length) return null;
+  for (let tries = 0; tries < 1500 && (tries < 40 || performance.now() < stop); tries++) {
+    const { plan, pools } = plans[Math.floor(Math.random() * plans.length)];
+    const palette = [{ color: pickBase(moods, blocked, "dull", a => plan.base.includes(a.name)), base: true }];
     for (let i = 1; i < PALETTE_SIZE; i++) {
-      const accent = i === PALETTE_SIZE - 1;
       for (let n = 0; n < 12 && palette.length === i; n++) {
-        const cand = filmColor(accent ? loud : quiet, accent, blocked);
-        if (filmFits(cand, accent, palette)) palette.push(cand);
+        const cand = placeColor(plan, i, pools[i], blocked);
+        if (placeFits(plan, i, cand, palette)) palette.push(cand);
       }
       if (palette.length === i) break;
     }
     if (palette.length < PALETTE_SIZE) continue;
     if (tries < 40 && !palette.some(c => c.mood === moods[0].mood)) continue; // the main mood should be there
     if (want.mood && palette.filter(c => c.mood === want.mood).length < 2) continue;
-    return { title: "one color stands out", palette, moods, leadOnly: false, film: world };
+    return { title: plan.title, palette, moods, leadOnly: false, film: plan };
   }
   return null;
+}
+
+// The second version follows the atmosphere loosely: out of several palettes, the one with the most neighbors
+// and the fewest opposites (or the other way round in a tense scene) is taken.
+function howFitting(kind, palette) {
+  const colors = palette.filter(c => !c.base && !isNeutral(c.color)).map(c => c.color);
+  if (kind === "other") return 0;
+  let score = 0;
+  colors.forEach((a, n) => colors.slice(n + 1).forEach(b => {
+    const gap = eyeHueGap(a, b);
+    score += gap >= OPPOSITE_GAP ? -1 : gap <= NEIGHBOR_GAP ? 1 : 0;
+  }));
+  return kind === "tense" ? -score : score;
 }
 
 // Build step 7: up to 3 versions. The strongest moods each lead one version, and the last
@@ -657,22 +759,28 @@ function buildVersions(moods, blocked) {
   if (!usable.length) return [];
   if (usable.length === 1) return [{ title: usable[0].mood, palette: buildPalette(moods, blocked), moods, leadOnly: false }];
   const versions = [];
-  for (const lead of usable) {
+  const leads = usable.filter(m => !m.support);
+  for (const lead of leads.length ? leads : usable) {
     if (versions.length === MAX_VERSIONS - 1) break;
     const order = [lead, ...moods.filter(m => m !== lead)];
-    // Colors are random, so try a few times before moving on to the next mood.
-    for (let tries = 0; tries < 10; tries++) {
+    // Colors are random, so try a few times before moving on to the next mood. The second version also
+    // picks, out of several palettes, the one that follows the atmosphere best.
+    const kind = versions.length === 1 ? atmosphereOf(moods) : "other";
+    let good = null, best = -Infinity;
+    for (let tries = 0; tries < (kind === "other" ? 10 : 20); tries++) {
       const palette = buildPalette(order, blocked, true);
       if (palette.filter(c => c.mood === lead.mood).length < MIN_LEAD_COLORS) continue;
-      versions.push({ title: lead.mood, palette, moods: order, leadOnly: true });
-      break;
+      const score = howFitting(kind, palette);
+      if (score > best) { good = palette; best = score; }
+      if (kind === "other") break;
     }
+    if (good) versions.push({ title: lead.mood, palette: good, moods: order, leadOnly: true });
   }
-  // The last version is built like a film picture when the scene's colors allow it, and is a mix when they do not.
+  // The last version is combined by the atmosphere when the scene's colors allow it, and is a mix when they do not.
   const mix = () => ({ title: "a mix of the moods", palette: buildPalette(moods, blocked), moods, leadOnly: false });
   versions.push(buildFilm(moods, blocked) || mix());
   // The green of jealous love must have a version to be in.
-  if (jealousLove(moods) && !versions.some(v => v.title === "love" || v.palette.some(isTwist))) versions[versions.length - 1] = mix();
+  if (jealousLove(moods) && versions.length === 1 && !versions[0].palette.some(isTwist)) versions[versions.length - 1] = mix();
   addTwist(versions, blocked);
   return versions;
 }
@@ -680,7 +788,7 @@ function buildVersions(moods, blocked) {
 // Jealous love always gets its deep green in at least one version: the one named after love, or the mix
 // (approved by the site owner, 2026-12-28). Not when the scene makes green too obvious.
 function addTwist(versions, blocked) {
-  const version = versions.find(v => v.leadOnly && v.title === "love") || versions[versions.length - 1];
+  const version = versions.find(v => v.leadOnly && v.title === "love") || versions[Math.max(0, versions.length - 2)];
   const { moods, leadOnly } = version, love = moods.find(m => m.mood === "love");
   if (!love || versions.some(v => v.palette.some(isTwist))) return;
   if (!familiesFor("love", blocked, moods).some(f => f.family === "green")) return;
@@ -689,7 +797,7 @@ function addTwist(versions, blocked) {
     const base = version.palette[0];
     if (isRemoved(green.color) || !differentEnough(base.color, green.color)) continue;
     const palette = fillPalette([base, green], moods, blocked, leadOnly);
-    if (palette.length < PALETTE_SIZE || (leadOnly && countMood({ palette }, "love") < MIN_LEAD_COLORS)) continue;
+    if (palette.length < PALETTE_SIZE || (leadOnly && countMood({ palette }, moods[0].mood) < MIN_LEAD_COLORS)) continue;
     // Not always in the same place in the list.
     const place = 1 + Math.floor(Math.random() * (PALETTE_SIZE - 1));
     [palette[1], palette[place]] = [palette[place], palette[1]];
@@ -737,13 +845,11 @@ function rebuildFilm(version, blocked, want) {
 function findColor({ palette, moods, leadOnly, film }, i, blocked, want) {
   const others = palette.filter((c, n) => n !== i);
   if (film) {
-    const accent = i === PALETTE_SIZE - 1, pools = filmPools(film, accent, moods, blocked, want);
+    const pools = placePools(film, i, moods, blocked, want);
     if (!pools.length) return null;
     for (let tries = 0; tries < 60; tries++) {
-      const cand = filmColor(pools, accent, blocked);
-      // A quiet color must also stay away from the color that stands out.
-      if (filmFits(cand, accent, others, palette[PALETTE_SIZE - 1]) && (accent || filmFits(palette[PALETTE_SIZE - 1], true, [cand]) ||
-        isRemoved(palette[PALETTE_SIZE - 1].color))) return { cand, score: 1 };
+      const cand = placeColor(film, i, pools, blocked);
+      if (placeFits(film, i, cand, palette)) return { cand, score: 1 };
     }
     return null;
   }
@@ -816,13 +922,14 @@ function readComment(text) {
 
 // The scene's moods, plus the feelings added by comments (as strong as the scene's strongest mood).
 function moodsWithComments(scene) {
-  const moods = findMoods(scene).map(m => ({ ...m, words: [...m.words] }));
+  const moods = peopleLead(scene, findMoods(scene)).map(m => ({ ...m, words: [...m.words] }));
   const top = moods.length ? moods[0].score : 1;
   for (const { mood, word } of comments.feelings) {
     let m = moods.find(m => m.mood === mood);
     if (!m) moods.push(m = { mood, score: 0, words: [] });
     m.score += top;
     m.direct = true;
+    m.support = false;
     if (isJealousWord(word)) m.jealous = true;
     if (!m.words.includes(word)) m.words.push(word);
   }
@@ -1046,13 +1153,14 @@ function leftOutText(blocked) {
 
 function render(moods, versions, blocked) {
   $("message").textContent = "";
-  $("moods").textContent = "Moods found: " + moods.map(m => m.mood).join(", ");
+  const named = support => moods.filter(m => !!m.support === support).map(m => m.mood).join(", ");
+  $("moods").textContent = `Moods found: ${named(false)}` + (named(true) ? `. The place or time adds: ${named(true)}` : "");
   $("left-out").textContent = leftOutText(blocked);
   $("changes").textContent = commentsText() ? `Your changes: ${commentsText()}.` : "";
   $("versions").replaceChildren(...versions.map((version, v) => {
     const box = el("section", "version");
     if (versions.length > 1) box.append(el("h2", "", `Version ${v + 1}: ${version.title}`));
-    if (version.film) box.append(amountsBar(version.palette));
+    if (version.film) box.append(amountsBar(version.palette, version.film));
     box.append(paletteList(version.palette, (cand, i, note) => {
       if (!removeColor(versions, cand, blocked)) {
         note.textContent = `You already removed ${MAX_REMOVALS} colors. Try writing a new scene instead.`;
@@ -1068,19 +1176,18 @@ function render(moods, versions, blocked) {
   $("result").hidden = false;
 }
 
-// How much of the picture each color fills, for a version where one color stands out.
-function amountsBar(palette) {
+// How much of the picture each color fills, for the version that is combined by the atmosphere.
+function amountsBar(palette, { amounts, note }) {
   const box = el("div", "amounts"), bar = el("div", "amounts-bar");
   bar.setAttribute("role", "img");
-  bar.setAttribute("aria-label", "How much of each color: " + palette.map((c, i) => `${c.color.name} ${AMOUNTS[i]}%`).join(", "));
+  bar.setAttribute("aria-label", "How much of each color: " + palette.map((c, i) => `${c.color.name} ${amounts[i]}%`).join(", "));
   palette.forEach((c, i) => {
     const part = el("span");
     part.style.background = c.color.hex;
-    part.style.width = AMOUNTS[i] + "%";
+    part.style.width = amounts[i] + "%";
     bar.append(part);
   });
-  box.append(bar, el("p", "amounts-note", `Built like a film picture: four quiet colors fill most of it, and a little ${
-    palette[PALETTE_SIZE - 1].color.family} stands out.`));
+  box.append(bar, el("p", "amounts-note", note(palette)));
   return box;
 }
 

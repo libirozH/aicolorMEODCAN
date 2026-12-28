@@ -1,6 +1,6 @@
 # Progress: what we built, what was decided, what is left
 
-Last updated: 2026-12-28. Live version: **v=27** (https://libirozh.github.io/aicolorMEODCAN/).
+Last updated: 2026-12-28. Live version: **v=28** (https://libirozh.github.io/aicolorMEODCAN/).
 Where this file and `specs.md` disagree, this file is newer.
 
 ## Build steps
@@ -37,6 +37,9 @@ Where this file and `specs.md` disagree, this file is newer.
 | 2026-12-28 | Learned from film pictures: the last version now has four quiet colors and one that stands out, with a bar of amounts | v=27 |
 | 2026-12-28 | The word night (לילה) no longer brings desire, so a scared child does not get romantic colors | v=27 |
 | 2026-12-28 | A scene with a child or a teenager never gets desire | v=27 |
+| 2026-12-28 | People lead, the place supports: feelings that come only from a place, a time or the weather no longer take over | v=28 |
+| 2026-12-28 | Calm and happy scenes get neighboring colors, tense scenes get opposite colors, in two of the three versions | v=28 |
+| 2026-12-28 | Five new film pictures under the name (9 in all) | v=28 |
 
 ## How the site works now
 - Words in the scene -> feelings (`keywords.csv`) -> colors with a meaning in a book (`feelings.csv`), in the film article (`references.csv`, for mystery), or from a general color rule (`rules.csv`).
@@ -69,7 +72,21 @@ Where this file and `specs.md` disagree, this file is newer.
 - Four quiet colors that are close to each other (one is the base color) and one strong color far from them on the wheel. Two shades of one color are allowed here on purpose. A bar shows how much of the picture each color fills: 34, 26, 20, 14 and 6%.
 - Learned by measuring film pictures the owner chose. In 3 of 4 (La La Land, Schindler's List, Spider-Verse) one color world fills about 90% and a small color of about 2-11% stands out. In 42 small pictures from a StudioBinder sheet, one color world rules all of them, and none has a clear opposite color. That sheet was made to show one color at a time, so it says nothing against the standout color.
 - The pictures teach only how to combine. The meanings still come from the books. The color groups and the exact amounts are our own idea.
-- After several removals, or when the right colors run out, this version turns into a mix.
+- Since v=28 this is the last version only for scenes that are not calm, happy or tense (sad, lonely, mysterious, mixed). When the right colors run out, it turns into a mix.
+
+### People lead, the place supports (v=28)
+- Feelings, events and people in the scene decide the palette. A mood that comes only from a place, a time or the weather is used only when the leading moods give fewer than 5 color families. It never names a version, and moods that work against the story (joy in a sad scene) come last.
+- A scene without people or feelings ("a forest at night") is led by its place, as before.
+- Why: before this, 69% of the colors for "two kids laughing in a sunny garden" came only from the garden and the summer. Now it is about 54%, and only calm and love, because the books give joy few colors. In most scenes it is 0%.
+- The number 5 and the split into dark and bright moods are our own idea.
+
+### Neighbors and opposites, by the atmosphere (v=28)
+- The owner's idea: a calm or happy scene gets colors that sit close together on the color wheel, a tense scene gets colors from opposite sides.
+- Version 1 is built as before. Version 2 follows the idea loosely: out of up to 20 palettes, the closest one is taken. The last version follows it strictly. A scene with only 2 versions has the strict one only, and a scene with 1 version has neither.
+- Calm (calm, comfort, love, innocence, hope): soft neighbors. Happy (joy): bright neighbors. Tense (tension, anger, fear, danger): two groups of opposite colors in equal amounts and similar lightness. A calm or happy scene with heavier feelings in it is not calm.
+- Sources: "How to Use Color in Film" (StudioBinder) p. 13 (neighbors soothe) and p. 11 (opposites mean conflict and tension); Albers p. 62 (opposites of similar lightness feel aggressive). Goethe p. 318 and 324 disagrees: opposites are harmonious and neighbors are weak.
+- Our own idea: which feelings go in each group, the soft and bright split, the equal amounts, and all the numbers. Closeness is measured on the OKLab wheel, which is built to match the eye.
+- After Remove, when no color fits, the last version changes to "one color stands out" or to a mix. In fights and jealousy this can happen after the first Remove.
 
 ### Scenes with children
 - When the scene has a child, a baby, a teenager, or an age under 18, desire is never used, also when a comment asks for it. "Girl" can mean a woman too; we prefer to be wrong on the safe side.
@@ -78,6 +95,7 @@ Where this file and `specs.md` disagree, this file is newer.
 - For happy and calm scenes yellow is always bright, because Goethe gives that meaning only to bright yellow (p. 307). Dirty yellow is shame (p. 308).
 
 ### Pictures
+- What we read about them, from professional sources: The Truman Show (American Cinematographer: strong light with bright blue skies hints that something is unreal), Across the Spider-Verse (SlashFilm, production designer: Gwen's world changes with her feelings, a red wash when she is angry), BoJack Horseman (Tech Times, production designer: in sad moments the scenery steps back and color and light do the work), Sleeping Beauty (Saturday Evening Post: key colors came from a 15th century book of hours). No good source found for Pride & Prejudice. These are not in the site's meanings.
 - The files are in `pictures/`, the list is `database/pictures.csv` (file, description, focus). To add one, add the file and a row.
 - They are film pictures that belong to the studios. The owner decided to use them, knowing this. It replaces the "no film images" rule in `specs.md` for this picture only.
 
@@ -87,7 +105,7 @@ Where this file and `specs.md` disagree, this file is newer.
 - Every color calculation for the site (similar shades, darker, lighter, softer, contrast) is worked out with the color-expert skill. Color meanings never come from it, only from the books.
 - Every upload to git says in its description what was done that day, and gets a row in the "What we did" table.
 - Book files are never uploaded.
-- When `app.js`, `style.css` or `index.html` change, raise the `?v=` number in `index.html` (next: 28).
+- When `app.js`, `style.css` or `index.html` change, raise the `?v=` number in `index.html` (next: 29).
 
 ## The color-expert skill (added 2026-12-27)
 - A reference library about color that Claude reads while working. It is not part of the website, and the website still has no AI.
