@@ -40,9 +40,11 @@ const WHEEL = {
 };
 // Special shades a general color rule can ask for (the "shade" column in rules.csv):
 // the cool, purplish side of red, and the golden side of yellow.
-const SHADE_HUES = { cool: [335, 350], golden: [42, 48] };
+const SHADE_HUES = { cool: [335, 350], golden: [42, 48], deep: [135, 162] };
+// The green of jealous love is deep and heavy, never light and cheerful (site owner's choice, 2026-12-28).
+const DEEP = { s: [48, 75], l: [15, 23] }, DEEP_TOP_L = 26;
 // These shades only have their meaning when they are clear and strong, never dull.
-const ALWAYS_BOLD = ["bright", "golden"];
+const ALWAYS_BOLD = ["bright", "golden", "deep"];
 const FAMILIES = Object.keys(WHEEL);
 // "Rare only" in obvious.csv (e.g. red for anger) = only dark shades of that family.
 const DARK_ONLY_L = [15, 28];
@@ -82,7 +84,7 @@ function shadeName(family, tone, l) {
 
 // Pick one point on the wheel inside a family's slice.
 function makeColor(family, tone, darkOnly, shade = "") {
-  const area = WHEEL[family][tone];
+  const area = shade === "deep" ? DEEP : WHEEL[family][tone];
   const h = between(SHADE_HUES[shade] || WHEEL[family].hue) % 360, s = between(area.s);
   const l = darkOnly ? between(DARK_ONLY_L) : between(area.l);
   return restyle({ family, tone, darkOnly, shade, h, s0: s, l0: l });
@@ -115,13 +117,13 @@ function restyle(color) {
   const limits = area ? [48, 96] : LIGHT_LIMITS[family];
   let s = s0, l = l0;
   if (limits) {
-    const top = color.darkOnly ? DARK_ONLY_L[1] : limits[1];
+    const top = shade === "deep" ? DEEP_TOP_L : color.darkOnly ? DARK_ONLY_L[1] : limits[1];
     // A yellow that must stay bright is not darkened into mustard.
     const low = family === "yellow" && ALWAYS_BOLD.includes(shade) ? 48 : limits[0];
     l = clamp(l0 + comments.light * 12, Math.min(low, l0), Math.max(top, l0));
     if (family !== "grey") {
       // Shades that only have their meaning when they are strong are never softened much.
-      const lowest = ALWAYS_BOLD.includes(shade) ? 60 : 12;
+      const lowest = shade === "deep" ? 45 : ALWAYS_BOLD.includes(shade) ? 60 : 12;
       s = comments.strength < 0 ? Math.max(s0 * 0.6 ** -comments.strength, Math.min(lowest, s0))
         : Math.min(95, s0 + comments.strength * (area ? 6 : 18));
     }
@@ -329,7 +331,9 @@ function findMoods(scene) {
     for (const m of k.moodList) {
       found[m] = found[m] || { mood: m, score: 0, words: [] };
       found[m].score += weight;
-      if (k.type === "feeling" || k.type === "event") found[m].dramatic = true;
+      // "direct": the mood comes from people, not from a place, a time or the weather.
+      if (["feeling", "event", "person"].includes(k.type)) found[m].direct = true;
+      if (k.englishForms.includes("jealousy")) found[m].jealous = true;
       if (!found[m].words.includes(form)) found[m].words.push(form);
     }
   }
@@ -416,6 +420,7 @@ function ruleMeanings(mood, family) {
 // The special shade a meaning needs. Cheerful, serene yellow (joy, calm) is only the "pure, bright" one;
 // dirty yellow means shame (Goethe p. 307-308; approved by the site owner, 2026-12-23).
 function shadeFor(mood, family) {
+  if (mood === "love" && family === "green") return "deep";
   if (family === "yellow" && data.feelings.some(f => f["color family"] === "yellow" &&
     f["which version"] === "pure, bright" && list(f.moods, ";").includes(mood))) return "bright";
   return (rulesFor(mood, family)[0] || {}).shade || "";
@@ -431,12 +436,14 @@ function meaningsFor(mood, family) {
 
 // ---------- Moods -> one palette ----------
 
-// Green means love only when something hard happens between the lovers (site owner's choice, 2026-12-28).
-// The book gives green to lovers and to jealousy (Heather p. 179); the list of hard feelings is our own idea.
-// The feeling must come from a feeling or an event, so a romantic sunset (longing) is not drama.
-const HARD_FEELINGS = ["anger", "grief", "loneliness", "longing", "fear"];
-const fitsStory = (mood, family, moods) => mood !== "love" || family !== "green" ||
-  moods.some(m => m.dramatic && HARD_FEELINGS.includes(m.mood));
+// Green means love only together with jealousy (site owner's choice, 2026-12-28). The book gives
+// green to lovers and to jealousy (Heather p. 179). The love must come from people, not from a place
+// like a garden. When the user removes this green, it stays out for the scene.
+const isJealousWord = word => data.keywords.some(k => k.englishForms.includes("jealousy") && k.forms.includes(word));
+const jealousLove = moods => moods.some(m => m.mood === "love" && m.direct) && moods.some(m => m.jealous) &&
+  !session.removed.some(r => r.shade === "deep");
+const isTwist = c => !c.base && c.mood === "love" && c.color.family === "green";
+const fitsStory = (mood, family, moods) => mood !== "love" || family !== "green" || jealousLove(moods);
 
 // Families allowed for a mood: they need a source for that mood and must not be obvious.
 // "moods" are all the moods of the scene.
@@ -551,7 +558,29 @@ function buildVersions(moods, blocked) {
     }
   }
   versions.push({ title: "a mix of the moods", palette: buildPalette(moods, blocked), moods, leadOnly: false });
+  addTwist(versions, blocked);
   return versions;
+}
+
+// Jealous love always gets its deep green in at least one version: the one named after love, or the mix
+// (approved by the site owner, 2026-12-28). Not when the scene makes green too obvious.
+function addTwist(versions, blocked) {
+  const version = versions.find(v => v.leadOnly && v.title === "love") || versions[versions.length - 1];
+  const { moods, leadOnly } = version, love = moods.find(m => m.mood === "love");
+  if (!love || versions.some(v => v.palette.some(isTwist))) return;
+  if (!familiesFor("love", blocked, moods).some(f => f.family === "green")) return;
+  for (let tries = 0; tries < 30; tries++) {
+    const green = { color: makeColor("green", "bold", false, "deep"), mood: "love", sourced: true, words: love.words };
+    const base = version.palette[0];
+    if (isRemoved(green.color) || !differentEnough(base.color, green.color)) continue;
+    const palette = fillPalette([base, green], moods, blocked, leadOnly);
+    if (palette.length < PALETTE_SIZE || (leadOnly && countMood({ palette }, "love") < MIN_LEAD_COLORS)) continue;
+    // Not always in the same place in the list.
+    const place = 1 + Math.floor(Math.random() * (PALETTE_SIZE - 1));
+    [palette[1], palette[place]] = [palette[place], palette[1]];
+    version.palette = palette;
+    return;
+  }
 }
 
 // Put a new color in one place of a version. The other colors stay as they are.
@@ -651,7 +680,8 @@ function moodsWithComments(scene) {
     let m = moods.find(m => m.mood === mood);
     if (!m) moods.push(m = { mood, score: 0, words: [] });
     m.score += top;
-    m.dramatic = true;
+    m.direct = true;
+    if (isJealousWord(word)) m.jealous = true;
     if (!m.words.includes(word)) m.words.push(word);
   }
   return moods.sort((a, b) => b.score - a.score);
