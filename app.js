@@ -329,6 +329,7 @@ function findMoods(scene) {
     for (const m of k.moodList) {
       found[m] = found[m] || { mood: m, score: 0, words: [] };
       found[m].score += weight;
+      if (k.type === "feeling" || k.type === "event") found[m].dramatic = true;
       if (!found[m].words.includes(form)) found[m].words.push(form);
     }
   }
@@ -430,12 +431,20 @@ function meaningsFor(mood, family) {
 
 // ---------- Moods -> one palette ----------
 
+// Green means love only when something hard happens between the lovers (site owner's choice, 2026-12-28).
+// The book gives green to lovers and to jealousy (Heather p. 179); the list of hard feelings is our own idea.
+// The feeling must come from a feeling or an event, so a romantic sunset (longing) is not drama.
+const HARD_FEELINGS = ["anger", "grief", "loneliness", "longing", "fear"];
+const fitsStory = (mood, family, moods) => mood !== "love" || family !== "green" ||
+  moods.some(m => m.dramatic && HARD_FEELINGS.includes(m.mood));
+
 // Families allowed for a mood: they need a source for that mood and must not be obvious.
-function familiesFor(mood, blocked) {
+// "moods" are all the moods of the scene.
+function familiesFor(mood, blocked, moods) {
   const open = FAMILIES.filter(f => familyRule(f, blocked) !== "no");
   const withSource = FAMILIES.filter(f => meaningsFor(mood, f).length);
   if (withSource.length) {
-    return withSource.filter(f => open.includes(f)).map(f => ({ family: f, sourced: true }));
+    return withSource.filter(f => open.includes(f) && fitsStory(mood, f, moods)).map(f => ({ family: f, sourced: true }));
   }
   // No book and no general rule for this mood: any allowed family.
   return open.map(f => ({ family: f, sourced: false }));
@@ -471,7 +480,7 @@ function fillPalette(start, moods, blocked, leadOnly, want = {}) {
   const mainTone = chosen[0].color.tone;
   const pools = moods
     .filter(m => !want.mood || m.mood === want.mood)
-    .map(m => ({ ...m, fams: familiesFor(m.mood, blocked)
+    .map(m => ({ ...m, fams: familiesFor(m.mood, blocked, moods)
       .filter(f => !want.temp || TEMPERATURE[want.temp].includes(f.family)) }))
     .filter(m => m.fams.length);
 
@@ -526,7 +535,7 @@ function fillPalette(start, moods, blocked, leadOnly, want = {}) {
 // version mixes all the moods. A mood with too few colors of its own gets no version,
 // so some scenes show 1 or 2 versions.
 function buildVersions(moods, blocked) {
-  const usable = moods.filter(m => familiesFor(m.mood, blocked).length);
+  const usable = moods.filter(m => familiesFor(m.mood, blocked, moods).length);
   if (!usable.length) return [];
   if (usable.length === 1) return [{ title: usable[0].mood, palette: buildPalette(moods, blocked), moods, leadOnly: false }];
   const versions = [];
@@ -642,6 +651,7 @@ function moodsWithComments(scene) {
     let m = moods.find(m => m.mood === mood);
     if (!m) moods.push(m = { mood, score: 0, words: [] });
     m.score += top;
+    m.dramatic = true;
     if (!m.words.includes(word)) m.words.push(word);
   }
   return moods.sort((a, b) => b.score - a.score);
@@ -714,7 +724,7 @@ function applyComment(text, current) {
   for (const v of current.versions) v.palette.forEach(c => { c.isNew = false; });
 
   for (const { mood, word } of feelings) {
-    if (!familiesFor(mood, [...current.blocked, ...moodBlocks(mood)]).length) {
+    if (!familiesFor(mood, [...current.blocked, ...moodBlocks(mood)], current.moods).length) {
       notes.push(`Every color for ${mood} is too obvious here, so I left it out.`);
       continue;
     }

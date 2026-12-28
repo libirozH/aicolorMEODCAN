@@ -31,12 +31,14 @@ Where this file and `specs.md` disagree, this file is newer.
 | 2026-12-27 | Similar colors are now found by what the eye sees | v=24 |
 | 2026-12-27 | Each color appears once in a new palette, the base color included | v=24 |
 | 2026-12-27 | New words: lost (אבודה) and supermarket (סופרמרקט, בסופר) | v=24 |
+| 2026-12-28 | Green means love only when the scene has something hard in it. New words: jealousy (קנאה) and betrayal (בגידה) | v=25 |
 
 ## How the site works now
 - Words in the scene -> feelings (`keywords.csv`) -> colors with a meaning in a book (`feelings.csv`), in the film article (`references.csv`, for mystery), or from a general color rule (`rules.csv`).
 - Obvious colors are left out (`obvious.csv`). "Rare only" means only dark shades.
 - Colors are picked from a hidden color wheel. A palette has 5 colors: 1 base color and 4 with a meaning. No two similar shades, unless the scene has nothing else to offer. "Similar" is measured by what the eye sees (OKLab, since v=24): the gap must be at least 0.10, a limit we chose ourselves.
 - Each color appears once in a new palette, the base color included. If a feeling has too few colors, the scene's other feelings fill the gaps. Two shades of one color are used only when nothing else is left: scenes with one feeling, after Remove, or after a comment.
+- Green is used for love only when a feeling or an event in the scene also brings anger, grief, loneliness, longing or fear. The book gives green to lovers and to jealousy (Heather p. 179); the list of hard feelings is our own idea. A place or a time of day does not count, so a romantic sunset is not drama.
 - Up to 3 versions: the strongest feelings lead one each, the last is a mix.
 - Enter makes the palette, Shift+Enter starts a new line. An empty box uses the example scene shown in it.
 
@@ -71,7 +73,7 @@ Where this file and `specs.md` disagree, this file is newer.
 - Every color calculation for the site (similar shades, darker, lighter, softer, contrast) is worked out with the color-expert skill. Color meanings never come from it, only from the books.
 - Every upload to git says in its description what was done that day, and gets a row in the "What we did" table.
 - Book files are never uploaded.
-- When `app.js`, `style.css` or `index.html` change, raise the `?v=` number in `index.html` (next: 25).
+- When `app.js`, `style.css` or `index.html` change, raise the `?v=` number in `index.html` (next: 26).
 
 ## The color-expert skill (added 2026-12-27)
 - A reference library about color that Claude reads while working. It is not part of the website, and the website still has no AI.
@@ -86,7 +88,7 @@ A button that uses the color people do not expect for a feeling. The links are f
 
 | Feeling | Color | Book |
 |---|---|---|
-| love | green; orange | Heather p. 179; Portal S3 p. 17-18 |
+| love | green (only with hard feelings, see above); orange | Heather p. 179; Portal S3 p. 17-18 |
 | anger | black | Heather p. 210 |
 | joy | white | Portal S1 p. 17 |
 | hope | grey | Heather p. 182 |
@@ -104,6 +106,7 @@ No surprising color yet: longing, nostalgia, comfort, mystery, desire, calm, ten
 
 ## Known small problems
 - One-word scenes like "angry" often give similar shades, because the books give few colors for them. After a few removals or comments this can happen in longer scenes too.
+- "רב" (fights) is not understood, because it also means rabbi or a lot. "מריבה" works.
 - "Scary", "joyful", "fear" and "girl" (in English) are missing from the word list.
 - "No train station" still counts "station" (rare).
 - "Why it fits" can show the word from the list (חסר תקווה) and not the exact word typed (בלי תקווה).
