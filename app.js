@@ -321,6 +321,16 @@ function matchedForm(k, text) {
 
 // ---------- Scene -> moods ----------
 
+// A scene with a child or a teenager never gets desire (approved by the site owner, 2026-12-28).
+// "girl" can also mean a woman; we prefer to be wrong on the safe side.
+const YOUNG_WORDS = "child|children|kids?|girls?|boys?|bab(?:y|ies)|newborns?|infants?|toddlers?|teens?|teenagers?|teenage|" +
+  "daughters?|sons?|schoolgirls?|schoolboys?|pupils?|minors?";
+const YOUNG_HEBREW = "ילד|ילדה|ילדים|ילדות|ילדי|ילדת|ילדון|ילדונת|תינוק|תינוקת|תינוקות|פעוט|פעוטה|פעוטות|" +
+  "נער|נערה|נערים|נערות|מתבגר|מתבגרת|מתבגרים|מתבגרות|תלמיד|תלמידה|תלמידים|תלמידות|קטין|קטינה|קטינים";
+const YOUNG = new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:(?:${YOUNG_WORDS})|${HEBREW_PREFIX}(?:${YOUNG_HEBREW})|` +
+  "(?:ה?(?:בן|בת|בני|בנות)|aged?)\\s+(?:\\d|1[0-7])(?!\\d)|(?:\\d|1[0-7])[\\s-]+years?[\\s-]+old)(?=$|[^\\p{L}\\p{N}])", "u");
+const hasYoung = scene => YOUNG.test(scene.toLowerCase());
+
 function findMoods(scene) {
   const text = scene.toLowerCase();
   const found = {};
@@ -337,6 +347,7 @@ function findMoods(scene) {
       if (!found[m].words.includes(form)) found[m].words.push(form);
     }
   }
+  if (hasYoung(scene)) delete found.desire;
   return Object.values(found).sort((a, b) => b.score - a.score);
 }
 
@@ -419,20 +430,29 @@ function ruleMeanings(mood, family) {
 
 // The special shade a meaning needs. Cheerful, serene yellow (joy, calm) is only the "pure, bright" one;
 // dirty yellow means shame (Goethe p. 307-308; approved by the site owner, 2026-12-23).
-function shadeFor(mood, family) {
+// The lists do not change while the page is open, so each answer is worked out once and remembered.
+function remember(find) {
+  const known = new Map();
+  return (mood, family) => {
+    const key = `${mood}|${family}`;
+    if (!known.has(key)) known.set(key, find(mood, family));
+    return known.get(key);
+  };
+}
+const shadeFor = remember((mood, family) => {
   if (mood === "love" && family === "green") return "deep";
   if (family === "yellow" && data.feelings.some(f => f["color family"] === "yellow" &&
     f["which version"] === "pure, bright" && list(f.moods, ";").includes(mood))) return "bright";
   return (rulesFor(mood, family)[0] || {}).shade || "";
-}
+});
 
-function meaningsFor(mood, family) {
+const meaningsFor = remember((mood, family) => {
   for (const find of [bookMeanings, articleMeanings, ruleMeanings]) {
     const found = find(mood, family);
     if (found.length) return found;
   }
   return [];
-}
+});
 
 // ---------- Moods -> one palette ----------
 
@@ -458,10 +478,11 @@ function familiesFor(mood, blocked, moods) {
 }
 
 // The base color: prefer one that isn't blocked. Its softness follows the main mood.
-function pickBase(moods, blocked, tone) {
-  const free = BASE_AREAS.filter(a => familyRule(a.family, blocked) === "yes");
+function pickBase(moods, blocked, tone, fits = () => true) {
+  const areas = BASE_AREAS.filter(fits);
+  const free = areas.filter(a => familyRule(a.family, blocked) === "yes");
   const kept = areas => areas.filter(a => !session.removed.some(r => r.area === a.name));
-  const pool = [kept(free), kept(BASE_AREAS), free, BASE_AREAS].find(areas => areas.length);
+  const pool = [kept(free), kept(areas), free, areas].find(list => list.length);
   let color;
   for (let tries = 0; tries < 30; tries++) {
     color = makeBase(pool[Math.floor(Math.random() * pool.length)], tone);
@@ -538,6 +559,96 @@ function fillPalette(start, moods, blocked, leadOnly, want = {}) {
   return chosen;
 }
 
+// ---------- One color stands out (approved by the site owner, 2026-12-28) ----------
+// Learned by measuring the owner's film pictures: in 3 of 4, one color world fills about 90% of the
+// picture and one small color stands out against it. The pictures teach only how to combine;
+// every color still has its own meaning from the books. The worlds and numbers below are our own idea.
+const WORLDS = [
+  { base: ["Off-white", "Light grey"], families: ["blue", "purple", "black", "grey"] },
+  { base: ["Off-white", "Light grey"], families: ["green", "blue", "black", "grey"] },
+  { base: ["Off-white", "Beige", "Light wood"], families: ["brown", "orange", "red", "purplish red", "black"] },
+  { base: ["Off-white", "Light grey"], families: ["black", "grey", "white"] },
+];
+// How much of the picture each place in the palette fills, in %. The last one is the color that stands out.
+const AMOUNTS = [34, 26, 20, 14, 6];
+const ACCENT_HUE_GAP = 80, ACCENT_EYE_GAP = 0.2;
+// The quiet colors stay close on the wheel: in all 42 film pictures of the owner's StudioBinder sheet,
+// at least 84% of the colored part sits in one slice of 70 degrees.
+const WORLD_HUE_GAP = 70;
+
+// A quiet color: soft, and often dark.
+function makeQuiet(family, darkOnly, shade) {
+  if (shade === "deep") return makeColor(family, "bold", false, shade);
+  const color = makeColor(family, "dull", darkOnly, shade);
+  if (!darkOnly && !isNeutral(color)) {
+    const [low, high] = WHEEL[family].dull.l;
+    color.l0 = between([Math.max(low - 12, LIGHT_LIMITS[family][0]), high]);
+  }
+  return restyle(color);
+}
+
+// One color with a meaning for the scene: quiet and from the world, or the one that stands out.
+function filmPools(world, accent, moods, blocked, want = {}) {
+  return moods.filter(m => !want.mood || m.mood === want.mood).map(m => ({ ...m,
+    fams: familiesFor(m.mood, blocked, moods).filter(({ family }) => {
+      if (want.temp && !TEMPERATURE[want.temp].includes(family)) return false;
+      if (accent) return !world.families.includes(family) && !["black", "white", "grey"].includes(family) &&
+        familyRule(family, blocked) === "yes" && shadeFor(m.mood, family) !== "deep";
+      const shade = shadeFor(m.mood, family);
+      return world.families.includes(family) && (shade === "deep" || !ALWAYS_BOLD.includes(shade));
+    }) })).filter(m => m.fams.length);
+}
+function filmColor(pools, accent, blocked) {
+  let r = Math.random() * pools.reduce((sum, m) => sum + m.score, 0);
+  const pick = pools.find(m => (r -= m.score) <= 0) || pools[pools.length - 1];
+  const { family, sourced } = pick.fams[Math.floor(Math.random() * pick.fams.length)];
+  const shade = shadeFor(pick.mood, family);
+  const color = accent ? makeColor(family, "bold", false, shade)
+    : makeQuiet(family, familyRule(family, blocked) === "dark", shade);
+  if (accent) { // the lighter half of the family, so it really stands out
+    const [low, high] = WHEEL[family].bold.l;
+    color.l0 = between([(low + high) / 2, high]);
+    restyle(color);
+  }
+  return { color, mood: pick.mood, sourced, words: pick.words };
+}
+
+// Does this color fit its place, next to the other colors of the version?
+function filmFits(cand, accent, others, loud = null) {
+  if (isRemoved(cand.color)) return false;
+  if (!others.every(c => differentEnough(c.color, cand.color))) return false;
+  if (!accent && !isNeutral(cand.color) && others.some(c => !c.base && c !== loud &&
+    !isNeutral(c.color) && hueGap(c.color, cand.color) > WORLD_HUE_GAP)) return false;
+  if (!accent) return others.filter(c => !c.base && c.color.family === cand.color.family).length < MAX_PER_FAMILY;
+  return others.every(c => eyeGap(c.color, cand.color) >= ACCENT_EYE_GAP &&
+    (c.base || isNeutral(c.color) || hueGap(c.color, cand.color) >= ACCENT_HUE_GAP));
+}
+
+// A whole version. Returns null when the scene's colors cannot give a quiet world and a color against it.
+function buildFilm(moods, blocked, want = {}) {
+  const stop = performance.now() + 60;
+  const worlds = WORLDS.map(world => ({ world, quiet: filmPools(world, false, moods, blocked, { temp: want.temp }),
+    loud: filmPools(world, true, moods, blocked) })).filter(w => w.quiet.length && w.loud.length);
+  if (!worlds.length) return null;
+  for (let tries = 0; tries < 200 && (tries < 40 || performance.now() < stop); tries++) {
+    const { world, quiet, loud } = worlds[Math.floor(Math.random() * worlds.length)];
+    const palette = [{ color: pickBase(moods, blocked, "dull", a => world.base.includes(a.name)), base: true }];
+    for (let i = 1; i < PALETTE_SIZE; i++) {
+      const accent = i === PALETTE_SIZE - 1;
+      for (let n = 0; n < 12 && palette.length === i; n++) {
+        const cand = filmColor(accent ? loud : quiet, accent, blocked);
+        if (filmFits(cand, accent, palette)) palette.push(cand);
+      }
+      if (palette.length === i) break;
+    }
+    if (palette.length < PALETTE_SIZE) continue;
+    if (tries < 40 && !palette.some(c => c.mood === moods[0].mood)) continue; // the main mood should be there
+    if (want.mood && palette.filter(c => c.mood === want.mood).length < 2) continue;
+    return { title: "one color stands out", palette, moods, leadOnly: false, film: world };
+  }
+  return null;
+}
+
 // Build step 7: up to 3 versions. The strongest moods each lead one version, and the last
 // version mixes all the moods. A mood with too few colors of its own gets no version,
 // so some scenes show 1 or 2 versions.
@@ -557,7 +668,11 @@ function buildVersions(moods, blocked) {
       break;
     }
   }
-  versions.push({ title: "a mix of the moods", palette: buildPalette(moods, blocked), moods, leadOnly: false });
+  // The last version is built like a film picture when the scene's colors allow it, and is a mix when they do not.
+  const mix = () => ({ title: "a mix of the moods", palette: buildPalette(moods, blocked), moods, leadOnly: false });
+  versions.push(buildFilm(moods, blocked) || mix());
+  // The green of jealous love must have a version to be in.
+  if (jealousLove(moods) && !versions.some(v => v.title === "love" || v.palette.some(isTwist))) versions[versions.length - 1] = mix();
   addTwist(versions, blocked);
   return versions;
 }
@@ -587,7 +702,11 @@ function addTwist(versions, blocked) {
 function replaceColor(version, i, blocked) {
   const { palette, moods } = version;
   if (palette[i].base) {
-    palette[i] = { color: pickBase(moods, blocked, palette[i].color.tone), base: true, isNew: true };
+    const fits = version.film && (a => version.film.base.includes(a.name));
+    for (let tries = 0; tries < 20; tries++) {
+      palette[i] = { color: pickBase(moods, blocked, palette[i].color.tone, fits || undefined), base: true, isNew: true };
+      if (!version.film || palette.every((c, n) => n === i || differentEnough(c.color, palette[i].color))) break;
+    }
     return;
   }
   // First try to keep what the version promises: its own mood, and "warmer" or "cooler" if asked.
@@ -600,11 +719,34 @@ function replaceColor(version, i, blocked) {
   }
   if (!found || found.score < 1) found = findColor(version, i, blocked);
   if (found) palette[i] = { ...found.cand, isNew: true };
+  else if (version.film) rebuildFilm(version, blocked);
+}
+
+// When no single color fits its place any more, the whole version is made again (as a mix if nothing else works).
+function rebuildFilm(version, blocked, want) {
+  const film = buildFilm(version.moods, blocked, want);
+  if (!film && want) return false;
+  const next = film || { title: "a mix of the moods", palette: buildPalette(version.moods, blocked), film: null };
+  next.palette.forEach(c => { c.isNew = true; });
+  Object.assign(version, { title: next.title, film: next.film });
+  version.palette.splice(0, version.palette.length, ...next.palette);
+  return true;
 }
 
 // The best new color for one place in a version, and how different it is from the others (1 = enough).
-function findColor({ palette, moods, leadOnly }, i, blocked, want) {
+function findColor({ palette, moods, leadOnly, film }, i, blocked, want) {
   const others = palette.filter((c, n) => n !== i);
+  if (film) {
+    const accent = i === PALETTE_SIZE - 1, pools = filmPools(film, accent, moods, blocked, want);
+    if (!pools.length) return null;
+    for (let tries = 0; tries < 60; tries++) {
+      const cand = filmColor(pools, accent, blocked);
+      // A quiet color must also stay away from the color that stands out.
+      if (filmFits(cand, accent, others, palette[PALETTE_SIZE - 1]) && (accent || filmFits(palette[PALETTE_SIZE - 1], true, [cand]) ||
+        isRemoved(palette[PALETTE_SIZE - 1].color))) return { cand, score: 1 };
+    }
+    return null;
+  }
   // Compare several colors and keep the one that is most different from the rest of the palette
   // (and from the removed colors, when the scene has almost nothing else to offer).
   // After 6 tries it also stops when it takes too long, so a click never feels slow.
@@ -697,6 +839,10 @@ const mustStay = (version, cand) => countMood(version, cand.mood) <= MIN_LEAD_CO
 function applyTemperature(version, blocked) {
   const { palette } = version, temp = comments.temp;
   if (!temp) return;
+  if (version.film) {
+    if (palette.filter(c => !c.base && temperatureOf(c.color) === temp).length < 3) rebuildFilm(version, blocked, { temp });
+    return;
+  }
   for (const swapNeutral of [false, true]) {
     for (let i = 1; i < palette.length; i++) {
       const now = temperatureOf(palette[i].color);
@@ -720,6 +866,7 @@ function applyFeeling(version, mood, blocked) {
     if (!found || found.score < 1) found = findColor(version, i, blocked, { mood });
     if (found && found.score >= 1) palette[i] = { ...found.cand, isNew: true };
   }
+  if (version.film && countMood(version, mood) < 2) rebuildFilm(version, blocked, { mood, temp: comments.temp || undefined });
 }
 
 // Color names in a comment, e.g. "use red for love" (M16 in specs.md). A color is not added by name.
@@ -754,6 +901,10 @@ function applyComment(text, current) {
   for (const v of current.versions) v.palette.forEach(c => { c.isNew = false; });
 
   for (const { mood, word } of feelings) {
+    if (mood === "desire" && hasYoung(current.scene)) {
+      notes.push("I leave desire out of scenes with children.");
+      continue;
+    }
     if (!familiesFor(mood, [...current.blocked, ...moodBlocks(mood)], current.moods).length) {
       notes.push(`Every color for ${mood} is too obvious here, so I left it out.`);
       continue;
@@ -901,6 +1052,7 @@ function render(moods, versions, blocked) {
   $("versions").replaceChildren(...versions.map((version, v) => {
     const box = el("section", "version");
     if (versions.length > 1) box.append(el("h2", "", `Version ${v + 1}: ${version.title}`));
+    if (version.film) box.append(amountsBar(version.palette));
     box.append(paletteList(version.palette, (cand, i, note) => {
       if (!removeColor(versions, cand, blocked)) {
         note.textContent = `You already removed ${MAX_REMOVALS} colors. Try writing a new scene instead.`;
@@ -914,6 +1066,22 @@ function render(moods, versions, blocked) {
   }));
   $("versions").classList.toggle("several", versions.length > 1);
   $("result").hidden = false;
+}
+
+// How much of the picture each color fills, for a version where one color stands out.
+function amountsBar(palette) {
+  const box = el("div", "amounts"), bar = el("div", "amounts-bar");
+  bar.setAttribute("role", "img");
+  bar.setAttribute("aria-label", "How much of each color: " + palette.map((c, i) => `${c.color.name} ${AMOUNTS[i]}%`).join(", "));
+  palette.forEach((c, i) => {
+    const part = el("span");
+    part.style.background = c.color.hex;
+    part.style.width = AMOUNTS[i] + "%";
+    bar.append(part);
+  });
+  box.append(bar, el("p", "amounts-note", `Built like a film picture: four quiet colors fill most of it, and a little ${
+    palette[PALETTE_SIZE - 1].color.family} stands out.`));
+  return box;
 }
 
 // The list of colors in one version.

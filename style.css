@@ -205,3 +205,9 @@ button.copy:hover { border-color: var(--accent); color: var(--ink); }
 }
 .picture.ready { opacity: 1; }
 .picture[hidden] { display: none; }
+
+/* "One color stands out": how much of the picture each color fills. */
+.amounts { margin: 0 0 12px; }
+.amounts-bar { display: flex; height: 44px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.amounts-bar span { display: block; }
+.amounts-note { margin: 6px 0 0; font-size: 0.9rem; color: var(--ink-soft); }
